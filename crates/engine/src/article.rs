@@ -93,11 +93,7 @@ impl Habits {
 
         read.num = self.model.line(bits, &article.num);
         read.id = relative(&mut self.id_back, &mut self.id_step, bits, article.id, previous.id);
-        read.from = if self.same_day.code(bits, article.from == previous.from) {
-            previous.from
-        } else {
-            article.from.code(bits)
-        };
+        read.from = if self.same_day.code(bits, article.from == previous.from) { previous.from } else { article.from.code(bits) };
         if self.has_end.code(bits, article.until.is_some()) {
             read.until = Some(article.until.unwrap_or_default().code(bits));
         }

@@ -14,11 +14,10 @@ pub struct Token {
 /// Words that carry grammar and little meaning. They are not searchable by themselves, but the
 /// index remembers which of them stand between two others, so quoted phrases stay exact.
 const FUNCTION_WORDS: &[&str] = &[
-    "au", "aux", "avec", "ce", "ces", "cet", "cette", "ceux", "celui", "celle", "celles", "dans", "de", "des", "du",
-    "elle", "elles", "en", "est", "et", "eux", "il", "ils", "la", "le", "les", "leur", "leurs", "lui", "mais", "me",
-    "ne", "ni", "nos", "notre", "nous", "on", "ont", "ou", "par", "pas", "pour", "qu", "que", "quel", "quelle",
-    "quelles", "quels", "qui", "quoi", "sa", "se", "ses", "si", "son", "sont", "sur", "ta", "te", "tes", "tu", "un",
-    "une", "vos", "votre", "vous",
+    "au", "aux", "avec", "ce", "ces", "cet", "cette", "ceux", "celui", "celle", "celles", "dans", "de", "des", "du", "elle", "elles", "en",
+    "est", "et", "eux", "il", "ils", "la", "le", "les", "leur", "leurs", "lui", "mais", "me", "ne", "ni", "nos", "notre", "nous", "on",
+    "ont", "ou", "par", "pas", "pour", "qu", "que", "quel", "quelle", "quelles", "quels", "qui", "quoi", "sa", "se", "ses", "si", "son",
+    "sont", "sur", "ta", "te", "tes", "tu", "un", "une", "vos", "votre", "vous",
 ];
 
 /// `folded` has no accents. Single letters count as function words: they are elisions or list marks.

@@ -35,7 +35,10 @@ pub fn show(folder: &Path, typed: &str) -> Result<(), Box<dyn Error>> {
         println!("       {}", runs.iter().map(|r| if r.marked { format!("[{}]", r.text) } else { r.text.clone() }).collect::<String>());
     }
     let Cost { rounds, requests, bytes } = library.cost;
-    println!("\n{bytes} bytes in {requests} requests and {rounds} rounds, {} entries read of {}, {time:?}", answer.results.read, answer.results.held);
+    println!(
+        "\n{bytes} bytes in {requests} requests and {rounds} rounds, {} entries read of {}, {time:?}",
+        answer.results.read, answer.results.held
+    );
     Ok(())
 }
 

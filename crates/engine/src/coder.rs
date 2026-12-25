@@ -202,9 +202,8 @@ mod tests {
         for _ in 0..200 {
             let values: Vec<u32> = (0..random.below(300)).map(|_| random.next() as u32 >> random.below(32) >> 1).collect();
             let odds: Vec<u32> = (0..values.len()).map(|_| 1 + random.below(ONE as usize - 1) as u32).collect();
-            let write = |bits: &mut dyn FnMut(u32, u32) -> u32| -> Vec<u32> {
-                values.iter().zip(&odds).map(|(&v, &p)| bits(v, p)).collect()
-            };
+            let write =
+                |bits: &mut dyn FnMut(u32, u32) -> u32| -> Vec<u32> { values.iter().zip(&odds).map(|(&v, &p)| bits(v, p)).collect() };
             let mut encoder = Encoder::default();
             let mut number = Number::default();
             write(&mut |v, p| {

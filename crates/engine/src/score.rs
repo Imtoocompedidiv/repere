@@ -31,12 +31,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         let field = |weight, dilution| Field { weight, dilution };
-        Settings {
-            fields: [field(3.0, 0.0), field(3.0, 0.75), field(1.5, 0.75), field(1.0, 0.5)],
-            half: 1.4,
-            cited: 0.2,
-            cited_half: 4.0,
-        }
+        Settings { fields: [field(3.0, 0.0), field(3.0, 0.75), field(1.5, 0.75), field(1.0, 0.5)], half: 1.4, cited: 0.2, cited_half: 4.0 }
     }
 }
 
@@ -83,7 +78,10 @@ mod tests {
             for holders in [1u32, 2, 3, 7, 100, 149_999, 3_999_999_999].into_iter().filter(|&h| h <= articles) {
                 let exact = ((2.0 * articles as f64 + 2.0) / (2.0 * holders as f64 + 1.0)).log2() * 64.0;
                 let ours = rarity(articles, holders) as f64;
-                assert!(ours == 1.0 && exact < 2.0 || (exact - 1.001..=exact + 0.001).contains(&ours), "{articles} {holders}: {ours} for {exact}");
+                assert!(
+                    ours == 1.0 && exact < 2.0 || (exact - 1.001..=exact + 0.001).contains(&ours),
+                    "{articles} {holders}: {ours} for {exact}"
+                );
             }
         }
     }

@@ -171,9 +171,7 @@ impl Index {
         let holders = self.block(entry, head, window)?;
         let trail = self.trail_head(entry)?;
         let range = block_range(self.root.places, entry.places, &trail, window);
-        self.places.get(range.start, || {
-            Ok(Trail::default().block(&mut Decoder::new(self.store.get(range.clone())?), &[], &holders))
-        })
+        self.places.get(range.start, || Ok(Trail::default().block(&mut Decoder::new(self.store.get(range.clone())?), &[], &holders)))
     }
 
     pub fn article(&self, doc: u32) -> Read<Rc<Article>> {

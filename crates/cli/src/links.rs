@@ -27,14 +27,57 @@ enum Target {
 
 /// Texts whose articles are numbered too and are not in the codes.
 const ELSEWHERE: &[&str] = &[
-    "accord", "arrete", "avenant", "charte", "circulaire", "constitution", "convention", "conventions", "cahier",
-    "decision", "decret", "decrets", "deliberation", "directive", "directives", "instruction", "loi", "lois",
-    "ordonnance", "ordonnances", "pacte", "protocole", "reglement", "reglements", "reglementaire", "statut", "statuts",
-    "traite", "acte", "annexe",
+    "accord",
+    "arrete",
+    "avenant",
+    "charte",
+    "circulaire",
+    "constitution",
+    "convention",
+    "conventions",
+    "cahier",
+    "decision",
+    "decret",
+    "decrets",
+    "deliberation",
+    "directive",
+    "directives",
+    "instruction",
+    "loi",
+    "lois",
+    "ordonnance",
+    "ordonnances",
+    "pacte",
+    "protocole",
+    "reglement",
+    "reglements",
+    "reglementaire",
+    "statut",
+    "statuts",
+    "traite",
+    "acte",
+    "annexe",
 ];
 const SUFFIXES: &[&str] = &[
-    "bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "decies", "undecies", "duodecies",
-    "terdecies", "quaterdecies", "quindecies", "sexdecies", "septdecies", "octodecies", "novodecies", "vicies",
+    "bis",
+    "ter",
+    "quater",
+    "quinquies",
+    "sexies",
+    "septies",
+    "octies",
+    "nonies",
+    "decies",
+    "undecies",
+    "duodecies",
+    "terdecies",
+    "quaterdecies",
+    "quindecies",
+    "sexdecies",
+    "septdecies",
+    "octodecies",
+    "novodecies",
+    "vicies",
 ];
 
 impl Linker {
@@ -68,7 +111,9 @@ impl Linker {
             let (list, next) = enumeration(text, &words, i);
             let code = match self.target(&words[next..], last_code) {
                 // "le code du travail, notamment son article L. 1221-1"
-                Target::Here if announced && i > 1 && matches!(words[i - 2].form.as_str(), "son" | "ses") => self.mentioned(&words[..i - 2]),
+                Target::Here if announced && i > 1 && matches!(words[i - 2].form.as_str(), "son" | "ses") => {
+                    self.mentioned(&words[..i - 2])
+                }
                 Target::Here => Some(here),
                 Target::Code(code) => Some(code),
                 Target::Elsewhere => None,
@@ -180,16 +225,41 @@ mod tests {
     fn links(text: &str) -> Vec<String> {
         let titles = ["Code civil", "Code de la consommation", "Code général des impôts", "Livre des procédures fiscales"];
         let codes = titles.iter().map(|t| Code { id: String::new(), title: t.to_string() }).collect();
-        let nums = [(0, "1240"), (0, "1240-1"), (0, "16"), (1, "L121-1"), (1, "R*121-2"), (2, "200"), (2, "200 quater-0 A"), (2, "1609 nonies C"), (3, "L16")];
-        let articles: Vec<_> = nums.iter().map(|&(code, num)| Article {
-            id: String::new(), code, num: num.into(), from: String::new(), until: None, path: vec![],
-            text: String::new(), note: String::new(), links: vec![], cites: vec![],
-        }).collect();
+        let nums = [
+            (0, "1240"),
+            (0, "1240-1"),
+            (0, "16"),
+            (1, "L121-1"),
+            (1, "R*121-2"),
+            (2, "200"),
+            (2, "200 quater-0 A"),
+            (2, "1609 nonies C"),
+            (3, "L16"),
+        ];
+        let articles: Vec<_> = nums
+            .iter()
+            .map(|&(code, num)| Article {
+                id: String::new(),
+                code,
+                num: num.into(),
+                from: String::new(),
+                until: None,
+                path: vec![],
+                text: String::new(),
+                note: String::new(),
+                links: vec![],
+                cites: vec![],
+            })
+            .collect();
         let linker = Linker::new(&Header { codes, ..Header::default() }, &articles);
-        linker.find(text, 0).iter().map(|l| {
-            let (code, num) = nums[l.to as usize];
-            format!("{} {num} [{}]", titles[code], &text[l.start..l.end])
-        }).collect()
+        linker
+            .find(text, 0)
+            .iter()
+            .map(|l| {
+                let (code, num) = nums[l.to as usize];
+                format!("{} {num} [{}]", titles[code], &text[l.start..l.end])
+            })
+            .collect()
     }
 
     #[test]
@@ -201,17 +271,34 @@ mod tests {
         );
         assert_eq!(
             links("Les articles 200, 200 quater-0 A et 1609 nonies C du code général des impôts et L. 16 du livre des procédures fiscales"),
-            ["Code général des impôts 200 [200]", "Code général des impôts 200 quater-0 A [200 quater-0 A]",
-             "Code général des impôts 1609 nonies C [1609 nonies C]", "Livre des procédures fiscales L16 [L. 16]"]
+            [
+                "Code général des impôts 200 [200]",
+                "Code général des impôts 200 quater-0 A [200 quater-0 A]",
+                "Code général des impôts 1609 nonies C [1609 nonies C]",
+                "Livre des procédures fiscales L16 [L. 16]"
+            ]
         );
-        assert_eq!(links("l'article 1240 du présent code et l'article L. 121-1 du code de la consommation, l'article R. 121-2 du même code").len(), 3);
-        assert_eq!(links("en application du code de la consommation, notamment de son article L. 121-1"), ["Code de la consommation L121-1 [L. 121-1]"]);
+        assert_eq!(
+            links("l'article 1240 du présent code et l'article L. 121-1 du code de la consommation, l'article R. 121-2 du même code").len(),
+            3
+        );
+        assert_eq!(
+            links("en application du code de la consommation, notamment de son article L. 121-1"),
+            ["Code de la consommation L121-1 [L. 121-1]"]
+        );
     }
 
     #[test]
     fn leaves_other_texts_alone() {
-        for text in ["l'article 16 de la loi n° 78-17", "article 16 du décret du 1er mars", "l'article 16 du code du travail",
-                     "les 1240 euros", "l'article 1999", "à l'article 200 decies A", "aux articles 16 et 1240 de l'ordonnance"] {
+        for text in [
+            "l'article 16 de la loi n° 78-17",
+            "article 16 du décret du 1er mars",
+            "l'article 16 du code du travail",
+            "les 1240 euros",
+            "l'article 1999",
+            "à l'article 200 decies A",
+            "aux articles 16 et 1240 de l'ordonnance",
+        ] {
             assert_eq!(links(text), [""; 0], "{text}");
         }
     }

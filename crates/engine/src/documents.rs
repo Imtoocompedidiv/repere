@@ -68,11 +68,8 @@ mod tests {
     fn follows_headings_and_paragraphs() {
         let text = "Avant-propos sur\ndeux lignes.\n\n# Faits\nLe salarié\0 est absent.\n\n## Suite\n- un\n- deux\n# Droit\n\n";
         let shown: Vec<_> = passages(text).into_iter().map(|p| (p.num, p.path.join(" > "), p.text)).collect();
-        let expected = [
-            ("1", "", "Avant-propos sur deux lignes."),
-            ("2", "Faits", "Le salarié  est absent."),
-            ("3", "Faits > Suite", "- un\n- deux"),
-        ];
+        let expected =
+            [("1", "", "Avant-propos sur deux lignes."), ("2", "Faits", "Le salarié  est absent."), ("3", "Faits > Suite", "- un\n- deux")];
         assert_eq!(shown, expected.map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string())));
     }
 

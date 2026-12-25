@@ -35,7 +35,9 @@ pub fn choose(articles: &[Article]) -> Vec<String> {
     // soon as its worth, brought up to date, still beats the old worth of the next.
     let mut chosen = Vec::new();
     let mut size = 0;
-    while size < SIZE && let Some((_, text)) = waiting.pop() {
+    while size < SIZE
+        && let Some((_, text)) = waiting.pop()
+    {
         let now = worth(&text, &known);
         if waiting.last().is_some_and(|next| now < next.0) {
             let at = waiting.partition_point(|w| w.0 < now);

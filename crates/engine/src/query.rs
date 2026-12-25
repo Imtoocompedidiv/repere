@@ -4,7 +4,8 @@ use crate::analysis::BREAK;
 use crate::text::{Token, fold, is_function_word, is_reference, tokens};
 
 /// Words that ask rather than describe. They are left out when others remain.
-const ASKING: &[&str] = &["comment", "pourquoi", "quand", "combien", "puis", "peut", "peux", "doit", "dois", "ai", "ma", "mon", "mes", "faut"];
+const ASKING: &[&str] =
+    &["comment", "pourquoi", "quand", "combien", "puis", "peut", "peux", "doit", "dois", "ai", "ma", "mon", "mes", "faut"];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Query {
@@ -47,7 +48,8 @@ impl Query {
                 }
                 continue;
             }
-            let end = body.char_indices().skip(1).find(|&(i, c)| QUOTES.contains(&c) || c == '-' && body[..i].ends_with(char::is_whitespace));
+            let end =
+                body.char_indices().skip(1).find(|&(i, c)| QUOTES.contains(&c) || c == '-' && body[..i].ends_with(char::is_whitespace));
             let end = end.map_or(body.len(), |(i, _)| i);
             if without {
                 // Only the word that touches the hyphen.
@@ -61,8 +63,9 @@ impl Query {
             }
             let found = tokens(&body[..end]);
             let last = found.last().map_or(0, |t| t.end);
-            words.extend(found.into_iter().filter(|t| !is_function_word(&fold(&t.form))).map(|Token { form, end: at, .. }| {
-                Word { open: at == last && last == body.len() && form.bytes().all(|b| !b.is_ascii_digit()), form }
+            words.extend(found.into_iter().filter(|t| !is_function_word(&fold(&t.form))).map(|Token { form, end: at, .. }| Word {
+                open: at == last && last == body.len() && form.bytes().all(|b| !b.is_ascii_digit()),
+                form,
             }));
             rest = &body[end..];
         }
@@ -140,7 +143,9 @@ mod tests {
 
     fn shown(typed: &str) -> String {
         let query = Query::parse(typed);
-        let phrase = |p: &Phrase| p.words.iter().map(|(g, w)| if g.is_empty() { w.clone() } else { format!("[{g}]{w}") }).collect::<Vec<_>>().join(" ");
+        let phrase = |p: &Phrase| {
+            p.words.iter().map(|(g, w)| if g.is_empty() { w.clone() } else { format!("[{g}]{w}") }).collect::<Vec<_>>().join(" ")
+        };
         let mut parts: Vec<String> = query.words.iter().map(|w| format!("{}{}", w.form, if w.open { "…" } else { "" })).collect();
         parts.extend(query.phrases.iter().map(|p| format!("\"{}\"", phrase(p))));
         parts.extend(query.without.iter().map(|p| format!("-{}", phrase(p))));
@@ -165,7 +170,10 @@ mod tests {
     fn reads_references() {
         let first = |typed: &str| Reference::parse(typed).map(|r| r.readings);
         let words = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-        assert_eq!(first("art. L. 121-1 du code de la consommation").unwrap().last().unwrap(), &("l121-1".into(), words(&["consommation"])));
+        assert_eq!(
+            first("art. L. 121-1 du code de la consommation").unwrap().last().unwrap(),
+            &("l121-1".into(), words(&["consommation"]))
+        );
         assert_eq!(first("235 ter ZD CGI").unwrap()[1], ("235terzd".into(), words(&["cgi"])));
         assert_eq!(first("code civil 1240").unwrap(), [("1240".into(), words(&["civil"]))]);
         assert_eq!(first("responsabilité"), None);

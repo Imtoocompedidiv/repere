@@ -57,19 +57,13 @@ pub const GLUES: u32 = 255;
 
 /// Habits of a list. Articles are numbered in reading order, so the holders of a word come in
 /// runs, and neighbours that hold it only through a shared heading have the same level.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Shape {
     count: Number,
     present: [Bit; 8],
     gap: Number,
     same: [Bit; 2],
     level: [Bit; 32],
-}
-
-impl Default for Shape {
-    fn default() -> Self {
-        Shape { count: Number::default(), present: [Bit::default(); 8], gap: Number::default(), same: [Bit::default(); 2], level: [Bit::default(); 32] }
-    }
 }
 
 impl Shape {

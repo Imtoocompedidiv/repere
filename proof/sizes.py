@@ -12,6 +12,7 @@ import re
 import sys
 import zlib
 from compression import zstd
+from concurrent.futures import ThreadPoolExecutor
 
 DICTIONARY = 64 << 10
 
@@ -54,14 +55,18 @@ def main():
 
     def deflate(page):
         coder = zlib_like.copy()
-        return len(coder.compress(page) + coder.flush())
+        return coder.compress(page) + coder.flush()
+
+    def sizes(compress):
+        with ThreadPoolExecutor(4) as threads:
+            return sum(map(len, threads.map(compress, pages)))
 
     print(f"{len(items)} articles, {total} bytes in {len(pages)} pages")
     for name, size in [
-        ("zlib -9", sum(len(zlib.compress(page, 9)) for page in pages)),
-        ("zlib -9, 32 kB dictionary", sum(map(deflate, pages))),
-        ("zstd -19", sum(len(zstd.compress(page, options=options)) for page in pages)),
-        ("zstd -19, 64 kB dictionary", sum(len(zstd.compress(page, options=options, zstd_dict=trained)) for page in pages)),
+        ("zlib -9", sizes(lambda page: zlib.compress(page, 9))),
+        ("zlib -9, 32 kB dictionary", sizes(deflate)),
+        ("zstd -19", sizes(lambda page: zstd.compress(page, options=options))),
+        ("zstd -19, 64 kB dictionary", sizes(lambda page: zstd.compress(page, options=options, zstd_dict=trained))),
         ("the index", ours - padding),
         ("the index and its padding", ours),
     ]:

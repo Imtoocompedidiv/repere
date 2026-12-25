@@ -118,14 +118,18 @@ pub fn search(index: &Index, query: &Query, count: usize, within: Range<u32>) ->
                 if wanted && !lists.is_empty() {
                     clause(lists.iter().map(|(&list, &(holders, _))| (list, SAME, holders)).collect());
                 }
-                words.push(FilterWord { glue: index.root.glue(glue), lists: lists.into_iter().map(|(list, (_, ranks))| (list, ranks)).collect() });
+                words.push(FilterWord {
+                    glue: index.root.glue(glue),
+                    lists: lists.into_iter().map(|(list, (_, ranks))| (list, ranks)).collect(),
+                });
             }
             filters.push(Filter { wanted, anywhere: !wanted && words.len() == 1, words });
         }
     }
 
     // Heads of occurrences are only read for phrases, but then at once.
-    let mut trailed: Vec<usize> = filters.iter().filter(|f| !f.anywhere).flat_map(|f| f.words.iter().flat_map(|w| w.lists.iter().map(|l| l.0))).collect();
+    let mut trailed: Vec<usize> =
+        filters.iter().filter(|f| !f.anywhere).flat_map(|f| f.words.iter().flat_map(|w| w.lists.iter().map(|l| l.0))).collect();
     trailed.sort_unstable();
     trailed.dedup();
     let heads = all(entries.iter().map(|e| index.head(&e.1)));
@@ -194,7 +198,11 @@ impl Search<'_> {
         }
 
         // Second pass: what is missing to settle the articles that may still do better.
-        let loaded: u32 = self.lists.iter().map(|l| (0..l.blocks.len()).filter(|&b| l.blocks[b].is_some()).map(|b| self.index.block_size(&l.head, b)).sum::<u32>()).sum();
+        let loaded: u32 = self
+            .lists
+            .iter()
+            .map(|l| (0..l.blocks.len()).filter(|&b| l.blocks[b].is_some()).map(|b| self.index.block_size(&l.head, b)).sum::<u32>())
+            .sum();
         let round = FIRST_ROUND.max(2 * loaded);
         let mut needed: Ranges = Vec::new();
         for &w in &order[..seen] {

@@ -65,11 +65,8 @@ fn stands(from: &str, to: &str, day: &str) -> bool {
 impl Snapshot {
     /// `only` limits the snapshot to the codes whose identifiers it lists, for work on a laptop.
     pub fn take(corpus: Corpus, day: &str, only: &[String]) -> Result<Self, Box<dyn Error>> {
-        let mut codes: Vec<_> = corpus
-            .codes
-            .values()
-            .filter(|c| stands(&c.from, &c.to, day) && (only.is_empty() || only.contains(&c.id)))
-            .collect();
+        let mut codes: Vec<_> =
+            corpus.codes.values().filter(|c| stands(&c.from, &c.to, day) && (only.is_empty() || only.contains(&c.id))).collect();
         codes.sort_by_key(|c| fold(&c.title.to_lowercase()));
         let mut walk = Walk { corpus: &corpus, day, code: 0, path: Vec::new(), done: HashSet::new(), articles: Vec::new() };
         for (i, code) in codes.iter().enumerate() {

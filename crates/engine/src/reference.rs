@@ -80,7 +80,8 @@ pub fn codes(index: &Index, words: &[String]) -> Vec<usize> {
     }
     let mut fit: Vec<(usize, usize)> = codes
         .filter_map(|(i, code)| {
-            let title: Vec<String> = tokens(&code.title).into_iter().filter(|t| !is_function_word(&fold(&t.form))).map(|t| t.form).collect();
+            let title: Vec<String> =
+                tokens(&code.title).into_iter().filter(|t| !is_function_word(&fold(&t.form))).map(|t| t.form).collect();
             let same = |word: &str, other: &str| fold(word) == fold(other) || term(word) == term(other);
             words.iter().all(|w| title.iter().any(|t| same(w, t))).then_some((title.len(), i))
         })

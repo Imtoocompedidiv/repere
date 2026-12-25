@@ -109,7 +109,8 @@ fn corrections(index: &Index, folded: &str) -> Read<Vec<Found>> {
         .collect();
     for errors in 1..=if folded.len() < 8 { 1 } else { 2 } {
         let near = Near::new(folded, errors);
-        let near_pages = pages.iter().filter(|&&i| near.meets(words[i].first.as_str().max(initial), words.get(i + 1).map(|w| w.first.as_str())));
+        let near_pages =
+            pages.iter().filter(|&&i| near.meets(words[i].first.as_str().max(initial), words.get(i + 1).map(|w| w.first.as_str())));
         let mut close = Vec::new();
         for page in all(near_pages.map(|&i| index.words(i)))? {
             close.extend(found(&page, |form| form_near(&near, initial, form)).into_iter().filter(|f| f.uses > 0));

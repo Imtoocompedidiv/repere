@@ -90,15 +90,30 @@ fn tasks(sheets: &Path, snapshot: &Snapshot, held_out: bool) -> Result<Tasks, Bo
     }
     tasks.subjects.sort_by(|a, b| a.query.cmp(&b.query));
     // The same words may be used for several places: any of them is then right.
-    tasks.subjects.dedup_by(|b, a| a.query == b.query && { a.right.append(&mut b.right); true });
+    tasks.subjects.dedup_by(|b, a| {
+        a.query == b.query && {
+            a.right.append(&mut b.right);
+            true
+        }
+    });
     Ok(tasks)
 }
 
 /// The sheets do not always spell the names of the codes alike.
 fn simplified(title: &str) -> String {
     let words = fold(&title.to_lowercase()).replace(['\u{a0}', ',', '(', ')', '\u{2019}', '\''], " ");
-    let words = words.split_whitespace().filter(|w| !matches!(*w, "de" | "du" | "des" | "la" | "le" | "les" | "l" | "d" | "et" | "nouveau"));
-    let roman = |w: &str| match w { "1" => "i", "2" => "ii", "3" => "iii", "4" => "iv", w => w }.to_string();
+    let words =
+        words.split_whitespace().filter(|w| !matches!(*w, "de" | "du" | "des" | "la" | "le" | "les" | "l" | "d" | "et" | "nouveau"));
+    let roman = |w: &str| {
+        match w {
+            "1" => "i",
+            "2" => "ii",
+            "3" => "iii",
+            "4" => "iv",
+            w => w,
+        }
+        .to_string()
+    };
     words.map(roman).collect::<Vec<_>>().join(" ")
 }
 
@@ -164,7 +179,11 @@ pub fn parts(snapshot: &Path, sheets: &Path) -> Result<(), Box<dyn Error>> {
         println!("\n{name}\n{HEADER}");
         for (half, tasks) in &halves {
             for (what, tasks) in [("titles", &tasks.questions), ("subjects", &tasks.subjects)] {
-                print(&format!("{what}, {half}"), tasks.len(), score(tasks, |query| best(&lists, query, analysis.articles.len() as u32, file)));
+                print(
+                    &format!("{what}, {half}"),
+                    tasks.len(),
+                    score(tasks, |query| best(&lists, query, analysis.articles.len() as u32, file)),
+                );
             }
         }
     }

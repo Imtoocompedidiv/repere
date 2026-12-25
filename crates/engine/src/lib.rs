@@ -13,10 +13,10 @@ pub mod meaning;
 pub mod model;
 pub mod outline;
 mod parallel;
-#[cfg(test)]
-mod random;
 pub mod passage;
 pub mod query;
+#[cfg(test)]
+mod random;
 pub mod reference;
 pub mod root;
 pub mod score;

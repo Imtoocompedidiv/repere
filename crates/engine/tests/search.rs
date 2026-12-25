@@ -20,8 +20,31 @@ use repere::text::{fold, term};
 
 /// Forms with shared stems, accents and prefixes; the first ones are the most frequent.
 const WORDS: &[&str] = &[
-    "contrat", "contrats", "travail", "travaux", "durée", "dure", "salarié", "salariés", "employeur", "rupture", "faute", "grave", "préavis",
-    "indemnité", "indemnités", "congé", "congés", "maternité", "licenciement", "licencié", "juge", "jugement", "appel", "pourvoi", "cassation",
+    "contrat",
+    "contrats",
+    "travail",
+    "travaux",
+    "durée",
+    "dure",
+    "salarié",
+    "salariés",
+    "employeur",
+    "rupture",
+    "faute",
+    "grave",
+    "préavis",
+    "indemnité",
+    "indemnités",
+    "congé",
+    "congés",
+    "maternité",
+    "licenciement",
+    "licencié",
+    "juge",
+    "jugement",
+    "appel",
+    "pourvoi",
+    "cassation",
 ];
 const GLUES: &[&str] = &["", "", "", "de", "de la", "du", "à l'", "et", "ou à la", "sur ce", ",", "\n"];
 
@@ -40,7 +63,12 @@ fn library(random: &mut Random, count: usize) -> Vec<Article> {
         for _ in 0..random.below(25) {
             text += &format!("{} {} ", GLUES[random.below(GLUES.len())], word(random));
         }
-        articles.push(Article { num: format!("L{}", i + 1), path: vec![word(random).into(), word(random).into()], text, ..Article::default() });
+        articles.push(Article {
+            num: format!("L{}", i + 1),
+            path: vec![word(random).into(), word(random).into()],
+            text,
+            ..Article::default()
+        });
     }
     articles
 }
@@ -61,7 +89,9 @@ impl Reference {
 
     fn holds(&self, doc: u32, phrase: &[(String, String)]) -> bool {
         let text = &self.analysis.articles[doc as usize].text;
-        let same = |typed: &str, form: &str| if self.analysis.forms.iter().any(|f| f == typed && fold(f) != *typed) { typed == form } else { fold(typed) == fold(form) };
+        let same = |typed: &str, form: &str| {
+            if self.analysis.forms.iter().any(|f| f == typed && fold(f) != *typed) { typed == form } else { fold(typed) == fold(form) }
+        };
         text.windows(phrase.len()).any(|run| {
             run.iter().zip(phrase).enumerate().all(|(i, (word, (glue, typed)))| {
                 same(typed, &self.analysis.forms[word.form as usize]) && (i == 0 || self.analysis.glues[word.glue as usize] == *glue)

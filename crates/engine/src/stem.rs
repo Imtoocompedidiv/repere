@@ -38,20 +38,60 @@ fn vowel(c: char) -> bool {
 }
 
 const STANDARD: &[&str] = &[
-    "ance", "iqUe", "isme", "able", "iste", "eux", "ances", "iqUes", "ismes", "ables", "istes", "atrice", "ateur",
-    "ation", "atrices", "ateurs", "ations", "logie", "logies", "usion", "ution", "usions", "utions", "ence", "ences",
-    "ement", "ements", "ité", "ités", "if", "ive", "ifs", "ives", "eaux", "aux", "oux", "euse", "euses", "issement",
-    "issements", "amment", "emment", "ment", "ments",
+    "ance",
+    "iqUe",
+    "isme",
+    "able",
+    "iste",
+    "eux",
+    "ances",
+    "iqUes",
+    "ismes",
+    "ables",
+    "istes",
+    "atrice",
+    "ateur",
+    "ation",
+    "atrices",
+    "ateurs",
+    "ations",
+    "logie",
+    "logies",
+    "usion",
+    "ution",
+    "usions",
+    "utions",
+    "ence",
+    "ences",
+    "ement",
+    "ements",
+    "ité",
+    "ités",
+    "if",
+    "ive",
+    "ifs",
+    "ives",
+    "eaux",
+    "aux",
+    "oux",
+    "euse",
+    "euses",
+    "issement",
+    "issements",
+    "amment",
+    "emment",
+    "ment",
+    "ments",
 ];
 const I_VERB: &[&str] = &[
-    "îmes", "ît", "îtes", "i", "ie", "ies", "ir", "ira", "irai", "iraIent", "irais", "irait", "iras", "irent", "irez",
-    "iriez", "irions", "irons", "iront", "is", "issaIent", "issais", "issait", "issant", "issante", "issantes",
-    "issants", "isse", "issent", "isses", "issez", "issiez", "issions", "issons", "it",
+    "îmes", "ît", "îtes", "i", "ie", "ies", "ir", "ira", "irai", "iraIent", "irais", "irait", "iras", "irent", "irez", "iriez", "irions",
+    "irons", "iront", "is", "issaIent", "issais", "issait", "issant", "issante", "issantes", "issants", "isse", "issent", "isses", "issez",
+    "issiez", "issions", "issons", "it",
 ];
 const VERB: &[&str] = &[
-    "ions", "é", "ée", "ées", "és", "èrent", "er", "era", "erai", "eraIent", "erais", "erait", "eras", "erez", "eriez",
-    "erions", "erons", "eront", "ez", "iez", "âmes", "ât", "âtes", "a", "ai", "aIent", "ait", "ant", "ante", "antes",
-    "ants", "as", "asse", "assent", "asses", "assiez", "assions", "ais", "aise", "aises", "eais",
+    "ions", "é", "ée", "ées", "és", "èrent", "er", "era", "erai", "eraIent", "erais", "erait", "eras", "erez", "eriez", "erions", "erons",
+    "eront", "ez", "iez", "âmes", "ât", "âtes", "a", "ai", "aIent", "ait", "ant", "ante", "antes", "ants", "as", "asse", "assent", "asses",
+    "assiez", "assions", "ais", "aise", "aises", "eais",
 ];
 
 impl Word {
@@ -209,8 +249,8 @@ impl Word {
                 let kept = (at == 3 && self.ends(at, "al")) || self.ends(at, "auv") || self.ends(at, "épl");
                 !kept && self.replace(at, "")
             }
-            "âmes" | "ât" | "âtes" | "a" | "ai" | "aIent" | "ait" | "ant" | "ante" | "antes" | "ants" | "as" | "asse"
-            | "assent" | "asses" | "assiez" | "assions" => {
+            "âmes" | "ât" | "âtes" | "a" | "ai" | "aIent" | "ait" | "ant" | "ante" | "antes" | "ants" | "as" | "asse" | "assent"
+            | "asses" | "assiez" | "assions" => {
                 let with_e = at > self.v && self.c[at - 1] == 'e';
                 self.replace(at - with_e as usize, "")
             }

@@ -163,7 +163,9 @@ impl<'a> Dictionary<'a> {
     /// The pages, each with the key that opens it.
     fn pages(&self) -> Vec<(String, Page)> {
         let mut cuts = vec![0];
-        while let Some(&start) = cuts.last() && start < self.forms.len() {
+        while let Some(&start) = cuts.last()
+            && start < self.forms.len()
+        {
             let mut end = self.forms.len().min(start + FORMS);
             // Forms that differ only by their accents stay together.
             while end < self.forms.len() && self.forms[end].0 == self.forms[end - 1].0 {
