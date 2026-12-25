@@ -234,7 +234,7 @@ mod tests {
         assert_eq!(forms("L.O. 6111-1, LO 144, L1 et D*12"), "lo6111-1|lo144|l1|et|d12");
         assert_eq!(forms("l121-1 r. 12 l 761-1"), "l121-1|r12|l761-1");
         assert_eq!(forms("il a 12 ans, l'article 1240 et 1240-1"), "il|a|12|ans|l|article|1240|et|1240-1");
-        assert_eq!(forms("A 12h, L3bis"), "a|12h|l|3bis");
+        assert_eq!(forms("A 12h, L3bis, D21S11"), "a|12h|l|3bis|d|21s|11");
     }
 
     #[test]

@@ -82,12 +82,10 @@ impl Linker {
         links
     }
 
-    /// The longest number that names an article: "200 quater", failing that "200".
+    /// "200 quater" when there is no such article is not "200".
     fn resolve(&self, words: &[Token], code: usize) -> Option<Link> {
-        (1..=words.len()).rev().find_map(|n| {
-            let to = *self.numbers.get(&(code, key(&words[..n])))?;
-            Some(Link { start: words[0].start, end: words[n - 1].end, to })
-        })
+        let to = *self.numbers.get(&(code, key(words)))?;
+        Some(Link { start: words[0].start, end: words[words.len() - 1].end, to })
     }
 
     /// The last code named in the words before, if it is not far.
@@ -213,7 +211,7 @@ mod tests {
     #[test]
     fn leaves_other_texts_alone() {
         for text in ["l'article 16 de la loi n° 78-17", "article 16 du décret du 1er mars", "l'article 16 du code du travail",
-                     "les 1240 euros", "l'article 1999", "aux articles 16 et 1240 de l'ordonnance"] {
+                     "les 1240 euros", "l'article 1999", "à l'article 200 decies A", "aux articles 16 et 1240 de l'ordonnance"] {
             assert_eq!(links(text), [""; 0], "{text}");
         }
     }

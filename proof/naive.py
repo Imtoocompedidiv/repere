@@ -33,10 +33,11 @@ LETTER = "a-zß-öø-ɏͰ-Ͽ"
 SPACE = " \u00a0\u202f\u2009"
 HYPHEN = "-\u2010\u2011"
 
-# A lettered article number, a number with its thousands and hyphens, or a word.
+# A lettered article number, a number with its thousands and hyphens, or a word. Numbers are taken
+# whole or not at all: "D21S11", a marker of DNA, does not hold article D2.
 WORD = re.compile(
     rf"""(?P<ref>(?P<l>[LRDAlrda])(?P<d1>\.?)(?P<o>(?<=[Ll])[Oo]\.?|(?<=[Ll]\.)[Oo]\.?)?(?P<s1>[{SPACE}]?)(?P<star>[*.]*)(?P<s2>[{SPACE}]?)
-         (?P<n>[0-9]+)(?P<p>(?:[{HYPHEN}][0-9]+)*)(?![{LETTER}]))
+         (?P<n>[0-9]++)(?P<p>(?:[{HYPHEN}][0-9]++)*+)(?![{LETTER}]))
        |(?P<num>[0-9]+)
        |(?P<word>[{LETTER}]+)""",
     re.X | re.I,

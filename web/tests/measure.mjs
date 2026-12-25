@@ -41,24 +41,38 @@ async function ask(page, query) {
 
 const costs = { cold: [], warm: [] };
 let different = 0;
-const warm = await newPage();
-for (const { query, hits, named } of expected) {
-  const cold = await newPage();
-  for (const [name, page] of [["cold", cold], ["warm", warm]]) {
-    const cost = await ask(page, query);
-    const wanted = [...named, ...hits.map(([doc]) => doc).filter((doc) => !named.includes(doc))];
-    if (`${cost?.docs ?? []}` !== `${wanted}`) {
-      different++;
-      console.log(`${name} ${JSON.stringify(query)}: ${cost?.docs} instead of ${wanted}`);
-    }
-    if (cost) costs[name].push(cost);
+
+async function measure(name, page, { query, hits, named }) {
+  const cost = await ask(page, query);
+  const wanted = [...named, ...hits.map(([doc]) => doc).filter((doc) => !named.includes(doc))];
+  if (`${cost?.docs ?? []}` !== `${wanted}`) {
+    different++;
+    console.log(`${name} ${JSON.stringify(query)}: ${cost?.docs} instead of ${wanted}`);
   }
-  await cold.context().close();
+  if (cost) costs[name].push(cost);
 }
+
+/** Ask queries until none is left, all on one page or each on a new one. */
+async function lane(name, queries) {
+  let page = await newPage();
+  for (const answer of queries) {
+    await measure(name, page, answer);
+    if (name === "cold") {
+      await page.context().close();
+      page = await newPage();
+    }
+  }
+}
+
+const queue = expected.values();
+const lanes = [lane("warm", expected), lane("cold", queue)];
+// Times only mean something over a real network, one page at a time.
+if (server) lanes.push(lane("cold", queue), lane("cold", queue));
+await Promise.all(lanes);
 console.log(`${expected.length} queries, ${different} answered otherwise than by the native engine`);
 console.log(`${"".padEnd(16)}${["median", "95%", "most"].map((s) => s.padStart(9)).join("")}`);
 for (const [name, list] of Object.entries(costs)) {
-  for (const what of ["bytes", "requests", "rounds", "ms"]) {
+  for (const what of ["bytes", "requests", "rounds", ...(server ? [] : ["ms"])]) {
     const values = list.map((cost) => cost[what]).sort((a, b) => a - b);
     const at = (share) => values[Math.min(values.length - 1, Math.floor(values.length * share))];
     console.log(`${`${name} ${what}`.padEnd(16)}${[0.5, 0.95, 1].map((share) => `${at(share)}`.padStart(9)).join("")}`);

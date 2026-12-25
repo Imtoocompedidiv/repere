@@ -157,6 +157,8 @@ fn finds_what_a_full_reading_finds() {
             }
             // A new index each time, so that every query starts with nothing loaded.
             let mut index = Index::open(&files.root);
+            // These libraries are small: lists have to be read by blocks for any to be skipped.
+            index.whole = [0, 0, 400, index.whole][random.below(4)];
             let asked = 1 + random.below(20);
             let (results, _) = run(&mut index, &files.data, |index| search(index, &parsed, asked, 0..count as u32));
             assert_eq!(results.hits, reference.search(&parsed, asked), "{query:?} on {count} articles");
