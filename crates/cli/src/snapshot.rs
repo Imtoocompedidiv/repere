@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::corpus::{Corpus, Sources};
 use crate::legi::Child;
+use crate::links::Linker;
 use crate::markup;
 
 #[derive(Default, Deserialize, Serialize)]
@@ -49,6 +50,9 @@ pub struct Article {
     pub path: Vec<String>,
     pub text: String,
     pub note: String,
+    /// References to other articles found in the text: first byte, last byte, article.
+    pub links: Vec<(usize, usize, usize)>,
+    /// The same as the DILA recorded them: code and number.
     pub cites: Vec<(String, String)>,
 }
 
@@ -72,9 +76,14 @@ impl Snapshot {
             walk.code = i;
             walk.children(&code.children)?;
         }
-        let articles = walk.articles;
+        let mut articles = walk.articles;
         let codes = codes.iter().map(|c| Code { id: c.id.clone(), title: c.title.clone() }).collect();
-        Ok(Snapshot { header: Header { day: day.into(), sources: corpus.sources.clone(), codes }, articles })
+        let header = Header { day: day.into(), sources: corpus.sources.clone(), codes };
+        let linker = Linker::new(&header, &articles);
+        for article in &mut articles {
+            article.links = linker.find(&article.text, article.code).iter().map(|l| (l.start, l.end, l.to as usize)).collect();
+        }
+        Ok(Snapshot { header, articles })
     }
 
     pub fn save(&self, path: &Path) -> Result<(), Box<dyn Error>> {
@@ -129,6 +138,7 @@ impl<'a> Walk<'a> {
                     path: self.path.clone(),
                     text,
                     note,
+                    links: Vec::new(),
                     cites: article.cites.clone(),
                 });
             }

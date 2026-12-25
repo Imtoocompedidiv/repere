@@ -2,15 +2,13 @@
 
 use std::error::Error;
 
-use repere::article::Article;
+use repere::article::{Article, Link};
 use repere::day::Day;
 
-use crate::links::Linker;
 use crate::snapshot::Snapshot;
 
-/// The articles of the snapshot, linked to one another.
+/// The articles of the snapshot, each with those that cite it.
 pub fn articles(snapshot: &Snapshot) -> Result<Vec<Article>, Box<dyn Error>> {
-    let linker = Linker::new(&snapshot.header, &snapshot.articles);
     let mut articles = Vec::with_capacity(snapshot.articles.len());
     for source in &snapshot.articles {
         let day = |iso: &str| Day::parse(iso).ok_or_else(|| format!("{}: bad date {iso}", source.id));
@@ -22,7 +20,7 @@ pub fn articles(snapshot: &Snapshot) -> Result<Vec<Article>, Box<dyn Error>> {
             path: source.path.clone(),
             text: source.text.clone(),
             note: source.note.clone(),
-            links: linker.find(&source.text, source.code),
+            links: source.links.iter().map(|&(start, end, to)| Link { start, end, to: to as u32 }).collect(),
             cited_by: Vec::new(),
         });
     }

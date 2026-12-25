@@ -1,3 +1,4 @@
+mod bench;
 mod corpus;
 mod dila;
 mod index;
@@ -6,6 +7,7 @@ mod library;
 mod links;
 mod markup;
 mod primer;
+mod relevance;
 mod snapshot;
 
 use std::error::Error;
@@ -17,7 +19,11 @@ use snapshot::Snapshot;
 const USAGE: &str = "usage:
   repere corpus <corpus.jsonl.gz>                       read the LEGI stock and its daily archives
   repere snapshot <corpus.jsonl.gz> <out.jsonl> [code]  the codes as they stood that day
-  repere index <snapshot.jsonl> <folder>                the files the page reads";
+  repere index <snapshot.jsonl> <folder>                the files the page reads
+  repere search <folder> <query>                        one query, and what it costs
+  repere answers <folder> <queries.txt> <out.jsonl>     many queries, and what they cost
+  repere relevance <snapshot.jsonl> <folder> <sheets.jsonl>  is the right article among the first?
+  repere parts <snapshot.jsonl> <sheets.jsonl>          the same with parts of the score left out";
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -37,6 +43,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             snapshot.save(Path::new(to))
         }
         ["index", from, to] => index::write(&Snapshot::load(Path::new(from))?, Path::new(to)),
-        _ => Err(USAGE.into()),
+        ["relevance", snapshot, folder, sheets] => relevance::report(Path::new(snapshot), Path::new(folder), Path::new(sheets)),
+        ["parts", snapshot, sheets] => relevance::parts(Path::new(snapshot), Path::new(sheets)),
+        ["search", folder, ref words @ ..] => bench::show(Path::new(folder), &words.join(" ")),
+        ["answers", folder, queries, to] => bench::answers(Path::new(folder), Path::new(queries), Path::new(to)),
+        _ => {
+            eprintln!("{USAGE}");
+            std::process::exit(2)
+        }
     }
 }

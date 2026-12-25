@@ -67,6 +67,8 @@ impl Linker {
             }
             let (list, next) = enumeration(text, &words, i);
             let code = match self.target(&words[next..], last_code) {
+                // "le code du travail, notamment son article L. 1221-1"
+                Target::Here if announced && i > 1 && matches!(words[i - 2].form.as_str(), "son" | "ses") => self.mentioned(&words[..i - 2]),
                 Target::Here => Some(here),
                 Target::Code(code) => Some(code),
                 Target::Elsewhere => None,
@@ -86,6 +88,12 @@ impl Linker {
             let to = *self.numbers.get(&(code, key(&words[..n])))?;
             Some(Link { start: words[0].start, end: words[n - 1].end, to })
         })
+    }
+
+    /// The last code named in the words before, if it is not far.
+    fn mentioned(&self, before: &[Token]) -> Option<usize> {
+        let words: Vec<String> = before[before.len().saturating_sub(30)..].iter().map(|t| fold(&t.form)).collect();
+        (0..words.len()).rev().find_map(|at| self.titles.iter().find(|(title, _)| words[at..].starts_with(title)).map(|t| t.1))
     }
 
     /// What follows a list of numbers says which text they belong to.
@@ -177,7 +185,7 @@ mod tests {
         let nums = [(0, "1240"), (0, "1240-1"), (0, "16"), (1, "L121-1"), (1, "R*121-2"), (2, "200"), (2, "200 quater-0 A"), (2, "1609 nonies C"), (3, "L16")];
         let articles: Vec<_> = nums.iter().map(|&(code, num)| Article {
             id: String::new(), code, num: num.into(), from: String::new(), until: None, path: vec![],
-            text: String::new(), note: String::new(), cites: vec![],
+            text: String::new(), note: String::new(), links: vec![], cites: vec![],
         }).collect();
         let linker = Linker::new(&Header { codes, ..Header::default() }, &articles);
         linker.find(text, 0).iter().map(|l| {
@@ -199,6 +207,7 @@ mod tests {
              "Code général des impôts 1609 nonies C [1609 nonies C]", "Livre des procédures fiscales L16 [L. 16]"]
         );
         assert_eq!(links("l'article 1240 du présent code et l'article L. 121-1 du code de la consommation, l'article R. 121-2 du même code").len(), 3);
+        assert_eq!(links("en application du code de la consommation, notamment de son article L. 121-1"), ["Code de la consommation L121-1 [L. 121-1]"]);
     }
 
     #[test]

@@ -55,26 +55,28 @@ pub fn meaning(index: &Index, word: &Word) -> Read<Meaning> {
     for found in same {
         add(found.form, found.term, SAME, found.entry);
     }
-    if !known {
-        let key = term(&word.form);
-        if let Some(entry) = index.filed(&key)?.filter(|e| e.holders > 0) {
-            known = true;
-            add(word.form.clone(), key, SAME, entry);
-        }
-    }
     let letters = folded.bytes().all(|b| b.is_ascii_lowercase());
     if word.open && letters && folded.len() >= PREFIX {
         let longer = completions(index, &folded)?;
         known |= !longer.is_empty();
-        for found in all(longer.iter().map(|form| spelt(index, form)))?.into_iter().zip(&longer) {
-            for found in found.0.into_iter().filter(|f| f.form == *found.1) {
+        for (found, form) in all(longer.iter().map(|form| spelt(index, form)))?.into_iter().zip(&longer) {
+            for found in found.into_iter().filter(|f| f.form == *form) {
                 add(found.form, found.term, LONGER, found.entry);
             }
         }
     }
     if !known && letters && folded.len() >= 4 {
-        for found in corrections(index, &folded)? {
+        let corrections = corrections(index, &folded)?;
+        known = !corrections.is_empty();
+        for found in corrections {
             add(found.form, found.term, CORRECTED, found.entry);
+        }
+    }
+    if !known {
+        // An inflection that no text uses may still lead to its word.
+        let key = term(&word.form);
+        if let Some(entry) = index.filed(&key)? {
+            add(word.form.clone(), key, SAME, entry);
         }
     }
     Ok(meaning)
@@ -96,23 +98,33 @@ fn completions(index: &Index, prefix: &str) -> Read<Vec<String>> {
     Ok(most_used(forms.map(|f| (f.form.as_str(), f.uses))))
 }
 
-/// The known words closest to `folded`: fewest errors first, then most used.
+/// The known words closest to `folded`: fewest errors first, then most used. The first letter is
+/// taken as right. Without that, a word would be looked for on the pages of all twenty-six.
 fn corrections(index: &Index, folded: &str) -> Read<Vec<Found>> {
-    let near = Near::new(folded, if folded.len() < 8 { 1 } else { 2 });
     let words = &index.root.words;
-    let near_pages = (0..words.len()).filter(|&i| near.meets(&words[i].first, words.get(i + 1).map(|w| w.first.as_str())));
-    let mut close = Vec::new();
-    for page in all(near_pages.map(|i| index.words(i)))? {
-        for found in found(&page, |form| near.distance(&fold(form)).is_some()) {
-            if found.uses > 0 {
-                close.push((near.distance(&fold(&found.form)), Reverse(found.uses), found));
-            }
+    let initial = &folded[..1];
+    let pages: Vec<usize> = (0..words.len())
+        .filter(|&i| words[i].first.as_str() <= initial || words[i].first.starts_with(initial))
+        .filter(|&i| words.get(i + 1).is_none_or(|next| next.first.as_str() > initial))
+        .collect();
+    for errors in 1..=if folded.len() < 8 { 1 } else { 2 } {
+        let near = Near::new(folded, errors);
+        let near_pages = pages.iter().filter(|&&i| near.meets(words[i].first.as_str().max(initial), words.get(i + 1).map(|w| w.first.as_str())));
+        let mut close = Vec::new();
+        for page in all(near_pages.map(|&i| index.words(i)))? {
+            close.extend(found(&page, |form| form_near(&near, initial, form)).into_iter().filter(|f| f.uses > 0));
+        }
+        // The sort is stable, so equally used forms stay in the order of the dictionary.
+        close.sort_by_key(|f| Reverse(f.uses));
+        close.truncate(CORRECTIONS);
+        if !close.is_empty() {
+            return Ok(close);
         }
     }
-    let best = close.iter().map(|c| c.0).min();
-    close.retain(|c| Some(c.0) == best);
-    // The sort is stable, so equally used forms stay in the order of the dictionary.
-    close.sort_by_key(|c| c.1);
-    Ok(close.into_iter().take(CORRECTIONS).map(|c| c.2).collect())
+    Ok(Vec::new())
 }
 
+fn form_near(near: &Near, initial: &str, form: &str) -> bool {
+    let folded = fold(form);
+    folded.starts_with(initial) && near.distance(&folded).is_some()
+}

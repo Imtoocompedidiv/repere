@@ -1,0 +1,17 @@
+[package]
+name = "repere-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Index documents in the page.
+bring = []
+
+[dependencies]
+repere = { path = "../engine" }

@@ -102,6 +102,9 @@ impl Habits {
             read.until = Some(article.until.unwrap_or_default().code(bits));
         }
         read.text = self.model.block(bits, &article.text);
+        if bits.spent() {
+            return read;
+        }
         if self.has_note.code(bits, !article.note.is_empty()) {
             read.note = self.model.block(bits, &article.note);
         }
@@ -138,7 +141,7 @@ impl Habits {
             let link = wanted.next_if(|l| l.start == word.start);
             if self.is_link.code(bits, link.is_some()) {
                 let more = link.map_or(0, |l| words[i..].iter().take_while(|w| w.end <= l.end).count());
-                i += self.link_words.code(bits, more as u32) as usize;
+                i += (self.link_words.code(bits, more as u32) as usize).min(words.len() - i);
                 let to = link.map_or(0, |l| l.to);
                 let to = relative(&mut self.link_back, &mut self.link_step, bits, to, at);
                 links.push(Link { start: word.start, end: words[i - 1].end, to });

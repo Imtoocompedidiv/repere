@@ -22,6 +22,8 @@ pub struct Word {
 pub struct Fields {
     pub headings: [Vec<u32>; 3],
     pub text: Vec<Word>,
+    /// Articles that cite this one.
+    pub cited: u32,
 }
 
 #[derive(Default)]
@@ -90,7 +92,7 @@ pub fn analyse<'a>(articles: &'a [Article], shelf: impl Fn(usize) -> &'a str + S
 }
 
 fn fields(article: &Article, shelf: &str, forms: &mut Interner, glues: &mut Interner) -> Fields {
-    let mut read = Fields::default();
+    let mut read = Fields { cited: article.cited_by.len() as u32, ..Fields::default() };
     let (nearest, above) = article.path.split_last().map_or(("", &[][..]), |(last, above)| (last.as_str(), above));
     let mut heading = |field: usize, text: &str| {
         let words = text::tokens(text).into_iter().filter(|t| !is_function_word(&fold(&t.form)));

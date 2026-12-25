@@ -161,7 +161,7 @@ impl Bit {
 /// Numbers of unknown scale: how many bits they need, then those bits, the first ones modelled.
 #[derive(Clone, Default)]
 pub struct Number {
-    length: [Bit; 32],
+    length: [Bit; 31],
     first: [[Bit; 4]; 32],
 }
 
@@ -170,7 +170,7 @@ impl Number {
         let value = value.wrapping_add(1);
         let wanted = value.checked_ilog2().unwrap_or(0);
         let mut length = 0;
-        while self.length[length as usize].code(bits, length < wanted) {
+        while length < 31 && self.length[length as usize].code(bits, length < wanted) {
             length += 1;
         }
         let mut read = 1;

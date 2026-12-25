@@ -54,7 +54,7 @@ struct Reference {
 impl Reference {
     fn new(articles: &[Article]) -> Self {
         let analysis = analyse(articles, |_| "Code du travail");
-        let inverted = invert(&analysis, &Settings::default());
+        let inverted = invert(&analysis, &Settings::default(), term);
         let levels = inverted.terms.into_iter().map(|t| (t.key, t.postings.iter().map(|p| (p.doc, p.level as u32)).collect())).collect();
         Reference { analysis, levels }
     }

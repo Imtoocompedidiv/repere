@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use crate::analysis::Analysis;
 use crate::list::{Place, Posting};
 use crate::score::Settings;
-use crate::text::term;
 
 #[derive(Default)]
 pub struct Inverted {
@@ -24,10 +23,11 @@ pub struct Term {
     pub places: Vec<Place>,
 }
 
-pub fn invert(analysis: &Analysis, settings: &Settings) -> Inverted {
+/// `file` gives the entry a form goes under: `text::term`, unless one wants to measure what it brings.
+pub fn invert(analysis: &Analysis, settings: &Settings, file: impl Fn(&str) -> String) -> Inverted {
     let mut keys: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, form) in analysis.forms.iter().enumerate() {
-        keys.entry(term(form)).or_default().push(i);
+        keys.entry(file(form)).or_default().push(i);
     }
     let mut out = Inverted {
         term_of: vec![0; analysis.forms.len()],
@@ -73,7 +73,7 @@ pub fn invert(analysis: &Analysis, settings: &Settings) -> Inverted {
         for same in held.chunk_by(|a, b| a.0 == b.0) {
             let mut counts = [0; 4];
             same.iter().for_each(|&(_, field)| counts[field] += 1);
-            let level = settings.level(counts, lengths, averages) as u8;
+            let level = settings.level(counts, lengths, averages, article.cited) as u8;
             out.terms[same[0].0 as usize].postings.push(Posting { doc, level });
         }
     }

@@ -80,6 +80,16 @@ impl Index {
         self.store.give(at, bytes);
     }
 
+    /// Forget everything but the root, as if the page had just been opened.
+    pub fn forget(&mut self) {
+        self.store = Store::default();
+        self.pages = Cache::default();
+        self.heads = Cache::default();
+        self.blocks = Cache::default();
+        self.places = Cache::default();
+        self.articles = Cache::default();
+    }
+
     pub fn words(&self, page: usize) -> Read<Rc<Page>> {
         let words = &self.root.words[page];
         self.pages.get(words.at, || {

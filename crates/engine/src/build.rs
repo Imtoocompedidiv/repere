@@ -38,7 +38,7 @@ pub fn build(articles: &[Article], mut root: Root, settings: &Settings) -> Files
     let shelf = |doc: usize| root.codes[root.code_of(doc as u32)].title.as_str();
     let mut analysis = analyse(articles, shelf);
     number_glues(&mut analysis, &mut root);
-    let inverted = invert(&analysis, settings);
+    let inverted = invert(&analysis, settings, term);
     analysis.articles = Vec::new();
 
     let mut bits = Encoder::default();

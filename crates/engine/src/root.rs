@@ -6,6 +6,9 @@ use crate::list::GLUES;
 use crate::model::Model;
 use crate::words::{Span, spelling};
 
+/// The data is served as files of this many bytes: a host may refuse or not cache larger ones.
+pub const SHARD: usize = 8 << 20;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Root {
     /// Names the files that go with this root.
