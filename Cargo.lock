@@ -166,6 +166,9 @@ dependencies = [
 [[package]]
 name = "repere"
 version = "1.0.0"
+dependencies = [
+ "rayon",
+]
 
 [[package]]
 name = "repere-cli"
@@ -173,6 +176,7 @@ version = "1.0.0"
 dependencies = [
  "flate2",
  "rayon",
+ "repere",
  "roxmltree",
  "serde",
  "serde_json",

@@ -108,7 +108,8 @@ impl Corpus {
                 }
             }
         }
-        tar.into_inner().finish()?;
+        // What follows the last file still has to arrive for the archive to count as whole.
+        std::io::copy(&mut tar.into_inner(), &mut std::io::sink())?;
 
         for path in deleted.lines().filter(|p| p.contains("/code_en_vigueur/")) {
             let id = path.trim().rsplit('/').next().unwrap_or_default();

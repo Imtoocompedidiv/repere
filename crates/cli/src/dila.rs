@@ -48,37 +48,52 @@ fn parse_listing(page: &str) -> Result<Listing, Box<dyn Error>> {
     Ok(Listing { stock, daily })
 }
 
-/// An archive read while it downloads: nothing is written to disk.
+/// An archive read while it downloads: nothing is written to disk. A cut connection is taken up
+/// again where it stopped, as many times as it takes for a gigabyte to pass.
 pub struct Download {
+    url: String,
     child: Child,
-    tar: GzDecoder<BufReader<ChildStdout>>,
+    out: ChildStdout,
+    received: u64,
+    attempts: u32,
 }
 
-pub fn open(archive: &Archive) -> Result<Download, Box<dyn Error>> {
-    let mut child = curl(&format!("{FOLDER}{}", archive.name)).stdout(Stdio::piped()).spawn()?;
-    let out = child.stdout.take().ok_or("curl gave no output")?;
-    Ok(Download { child, tar: GzDecoder::new(BufReader::with_capacity(1 << 20, out)) })
+pub fn open(archive: &Archive) -> Result<GzDecoder<BufReader<Download>>, Box<dyn Error>> {
+    let url = format!("{FOLDER}{}", archive.name);
+    let (child, out) = start(&url, 0)?;
+    let download = Download { url, child, out, received: 0, attempts: 0 };
+    Ok(GzDecoder::new(BufReader::with_capacity(1 << 20, download)))
+}
+
+fn start(url: &str, from: u64) -> std::io::Result<(Child, ChildStdout)> {
+    let mut child = curl(url).args(["--continue-at", &from.to_string()]).stdout(Stdio::piped()).spawn()?;
+    let out = child.stdout.take().expect("the output was asked for");
+    Ok((child, out))
 }
 
 impl Read for Download {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        self.tar.read(buf)
-    }
-}
-
-impl Download {
-    /// Read to the end and ask curl how it went: a cut connection must not pass for a short file.
-    pub fn finish(mut self) -> Result<(), Box<dyn Error>> {
-        std::io::copy(&mut self.tar, &mut std::io::sink())?;
-        std::io::copy(self.tar.get_mut(), &mut std::io::sink())?;
-        if self.child.wait()?.success() { Ok(()) } else { Err("the download was cut".into()) }
+        loop {
+            let n = self.out.read(buf)?;
+            self.received += n as u64;
+            if n > 0 || self.child.wait()?.success() {
+                return Ok(n);
+            }
+            self.attempts += 1;
+            if self.attempts > 20 {
+                return Err(std::io::Error::other(format!("{} keeps breaking off", self.url)));
+            }
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            (self.child, self.out) = start(&self.url, self.received)?;
+        }
     }
 }
 
 fn curl(url: &str) -> Command {
     let mut command = Command::new("curl");
-    command.args(["--fail", "--silent", "--show-error", "--location", "--connect-timeout", "30"]);
-    command.args(["--retry", "5", "--retry-delay", "5", url]);
+    command.args(["--fail", "--silent", "--show-error", "--location"]);
+    // Give up on a stalled connection rather than wait for ever.
+    command.args(["--connect-timeout", "30", "--speed-limit", "1000", "--speed-time", "60", url]);
     command
 }
 
