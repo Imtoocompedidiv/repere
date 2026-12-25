@@ -73,7 +73,7 @@ Les pages de textes, compressées une à une, avec le même contenu :
 
 Tous ces chiffres viennent d'une même exécution du [workflow proof](https://github.com/Imtoocompedidiv/repere/actions/runs/51801704876), le 25 décembre 2026. Il repasse chaque semaine, et chaque envoi de code refait les comparaisons et les tests de la page sur neuf codes.
 
-Les recherches sont tirées au hasard avec une graine affichée, et `SEED=...` répète un tirage. Les coûts ont été mesurés avec la page elle-même dans Chromium, sur un serveur local qui répond aux plages d'octets comme GitHub Pages. S'y ajoutent, à la première visite, la page, le moteur, les caractères et la racine de l'index, soit environ 250 ko.
+Les recherches sont tirées au hasard avec une graine affichée, et `SEED=...` répète un tirage. Les coûts ont été mesurés avec la page elle-même dans Chromium, sur un serveur local qui répond aux plages d'octets comme GitHub Pages. S'y ajoutent, à la première visite, la page, le moteur, les caractères et la racine de l'index, soit environ 250 ko. Le même jour, un autre tirage de 300 recherches sur le site publié, depuis un ordinateur portable, a donné partout les réponses du moteur natif : 38 ko et 263 ms à la médiane page tout juste ouverte, 100 ko et 548 ms au 95e centile.
 
 ### Le bon article est-il parmi les premiers ?
 

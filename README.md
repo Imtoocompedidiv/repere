@@ -73,7 +73,7 @@ Pages of texts, each compressed on its own, all with the same content:
 
 All these figures come from one run of the [proof workflow](https://github.com/Imtoocompedidiv/repere/actions/runs/51801704876), on 25 December 2026. It runs again every week, and every push repeats the comparisons and the tests of the page on nine codes.
 
-Queries are drawn at random with a seed that is printed, and `SEED=...` repeats a run. Costs were measured with the page itself in Chromium, on a local server that answers ranges as GitHub Pages does. On top of them, the first visit loads the page, the engine, the typefaces and the root of the index, about 250 kB.
+Queries are drawn at random with a seed that is printed, and `SEED=...` repeats a run. Costs were measured with the page itself in Chromium, on a local server that answers ranges as GitHub Pages does. On top of them, the first visit loads the page, the engine, the typefaces and the root of the index, about 250 kB. On the same day, another draw of 300 queries on the published site, from a laptop, gave the answers of the native engine every time: 38 kB and 263 ms at the median with the page just opened, 100 kB and 548 ms at the 95th percentile.
 
 ### Is the right article among the first?
 
