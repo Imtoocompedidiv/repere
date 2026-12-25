@@ -88,7 +88,8 @@ function costs(answer: Answer, cost: Cost, session: number, about: About): HTMLE
   const head = h("tr", {}, ...[words.costRound, words.costRequests, words.costBytes, ""].map((name) => h("th", { scope: "col" }, name)));
   return h(
     "details",
-    { className: "cost" },
+    // The exact figures are for tests/measure.mjs.
+    { className: "cost", data: { requests: `${requests}`, bytes: `${bytes}`, rounds: `${cost.rounds.length}`, time: `${Math.round(cost.time)}` } },
     h("summary", {}, words.cost(requests, size(bytes), time(cost.time))),
     h("h2", {}, words.costTitle),
     rows.length > 0 && h("table", {}, h("thead", {}, head), h("tbody", {}, ...rows)),

@@ -1,0 +1,76 @@
+# What takes too long for every push: both implementations on all the codes, how relevant the
+# results are, and what they cost in a browser.
+name: proof
+on:
+  push:
+    branches: [main, refonte]
+    paths: [crates/engine/**, proof/**, web/tests/measure.mjs, .github/workflows/proof.yml]
+  schedule: [{ cron: "47 5 * * 1" }]
+  workflow_dispatch:
+permissions: { contents: read, actions: read }
+concurrency: { group: "proof-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --release -p repere-cli && mkdir -p data && cp target/release/repere data/
+      - run: gh run download "$(gh run list --workflow site.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --name corpus --dir data
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: data/repere snapshot data/corpus.jsonl.gz data/all.jsonl
+      - run: data/repere index data/all.jsonl data/index
+      - run: curl -fsSL --retry 5 -o data/sheets.zip https://lecomarquage.service-public.gouv.fr/vdd/3.5/part/zip/vosdroits-latest.zip
+      - run: python3 proof/questions.py read data/sheets.zip data/questions.jsonl && rm data/sheets.zip data/corpus.jsonl.gz
+      - uses: actions/upload-artifact@v7
+        with: { name: proof, path: data, retention-days: 7 }
+
+  naive:
+    needs: index
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: proof, path: data }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r proof/requirements.txt && chmod +x data/repere
+      - run: python proof/naive.py queries data/all.jsonl data/questions.jsonl data/queries.txt 400
+      - run: data/repere answers data/index data/queries.txt data/answers.jsonl
+      - run: python proof/naive.py check data/all.jsonl data/answers.jsonl
+
+  relevance:
+    needs: index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: proof, path: data }
+      - run: chmod +x data/repere && data/repere relevance data/all.jsonl data/index data/questions.jsonl
+      - run: data/repere parts data/all.jsonl data/questions.jsonl
+      - run: python3 proof/links.py data/all.jsonl
+
+  cost:
+    needs: index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: proof, path: data }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: python3 proof/questions.py draw data/questions.jsonl data/asked.txt 300
+      - run: chmod +x data/repere && data/repere answers data/index data/asked.txt data/asked.jsonl
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm ci && npm run engine && npm run build && npx playwright-core install --with-deps chromium
+        working-directory: web
+      - run: npm run measure -- ../data/asked.jsonl ../data/index
+        working-directory: web

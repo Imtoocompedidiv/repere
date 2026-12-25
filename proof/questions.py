@@ -4,10 +4,16 @@ Every practical sheet of service-public.gouv.fr answers one question and lists t
 it rests on. Its title makes a query, those articles make the expected answers. Nobody here chose
 either. Data: DILA, open licence 2.0.
 
-    python proof/questions.py data/sheets.zip data/questions.jsonl
+    python proof/questions.py read data/sheets.zip data/questions.jsonl
+    python proof/questions.py draw data/questions.jsonl data/asked.txt 300
+
+`draw` picks titles of sheets and subjects of their references, half and half, as queries that
+people could type. SEED repeats a draw.
 """
 
 import json
+import os
+import random
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -38,7 +44,7 @@ def references(sheet):
         }
 
 
-def main(source, target):
+def read(source, target):
     kept = 0
     with zipfile.ZipFile(source) as sheets, open(target, "w", encoding="utf-8", newline="\n") as out:
         for name in sorted(n for n in sheets.namelist() if re.fullmatch(r"F\d+\.xml", n)):
@@ -52,5 +58,16 @@ def main(source, target):
     print(f"{kept} sheets with at least one article of a code")
 
 
+def draw(source, target, count):
+    seed = int(os.environ.get("SEED", random.randrange(10**9)))
+    print(f"SEED={seed}")
+    with open(source, encoding="utf-8") as lines:
+        sheets = [json.loads(line) for line in lines]
+    kinds = [[s["question"] for s in sheets], sorted({r["subject"] for s in sheets for r in s["references"]} - {""})]
+    chance = random.Random(seed)
+    with open(target, "w", encoding="utf-8", newline="\n") as out:
+        out.writelines(chance.choice(kinds[i % 2]) + "\n" for i in range(int(count)))
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    {"read": read, "draw": draw}[sys.argv[1]](*sys.argv[2:])

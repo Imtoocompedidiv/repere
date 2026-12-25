@@ -1,10 +1,13 @@
 name: site
 on:
   push: { branches: [main, refonte] }
+  # The DILA publishes the changes of the day in the evening.
+  schedule: [{ cron: "23 3 * * *" }]
   workflow_dispatch:
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 concurrency: { group: "site-${{ github.ref }}", cancel-in-progress: true }
 jobs:
+  # The codes as published today, and the tool that indexes them.
   corpus:
     runs-on: ubuntu-latest
     steps:
@@ -17,14 +20,107 @@ jobs:
           key: cargo-${{ hashFiles('Cargo.lock') }}
       - run: cargo build --release -p repere-cli
       - uses: actions/cache/restore@v6
+        id: kept
         with:
           path: data/corpus.jsonl.gz
           key: corpus-${{ github.run_id }}
           restore-keys: corpus-
-      - run: mkdir -p data && time target/release/repere corpus data/corpus.jsonl.gz && ls -l data
+      # A branch does not see the cache of another one, and caches expire. The artifact of an
+      # earlier run saves reading the 1.2 GB of the stock again.
+      - if: ${{ !steps.kept.outputs.cache-matched-key }}
+        run: gh run download "$(gh run list --workflow site.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --name corpus --dir data || echo "from the stock, then"
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: mkdir -p data && target/release/repere corpus data/corpus.jsonl.gz
       - uses: actions/cache/save@v6
         with:
           path: data/corpus.jsonl.gz
           key: corpus-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
-        with: { name: corpus, path: data/corpus.jsonl.gz, retention-days: 7 }
+        with: { name: corpus, path: data/corpus.jsonl.gz, retention-days: 30 }
+      - uses: actions/upload-artifact@v7
+        with: { name: repere, path: target/release/repere, retention-days: 1 }
+
+  index:
+    needs: corpus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: data, merge-multiple: true }
+      - run: chmod +x data/repere && data/repere snapshot data/corpus.jsonl.gz data/all.jsonl
+      - run: data/repere index data/all.jsonl law
+      - run: data/repere search law responsabilité du fait des choses
+      - uses: actions/upload-artifact@v7
+        with: { name: law, path: law, retention-days: 7, compression-level: 0 }
+
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: tests-${{ hashFiles('Cargo.lock') }}
+      - run: sh scripts/snowball.sh
+      - run: cargo test --release --workspace
+
+  # Nine codes, 1500 queries, two implementations.
+  naive:
+    needs: corpus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: data, merge-multiple: true }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r proof/requirements.txt
+      - run: sh scripts/some.sh
+      - run: curl -fsSL --retry 5 -o data/sheets.zip https://lecomarquage.service-public.gouv.fr/vdd/3.5/part/zip/vosdroits-latest.zip
+      - run: python proof/questions.py read data/sheets.zip data/questions.jsonl
+      - run: python proof/naive.py queries data/some.jsonl data/questions.jsonl data/queries.txt 1500
+      - run: data/repere answers data/some data/queries.txt data/answers.jsonl
+      - run: python proof/naive.py check data/some.jsonl data/answers.jsonl
+
+  page:
+    needs: corpus
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: data, merge-multiple: true }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: wasm-${{ hashFiles('Cargo.lock') }}
+      - run: sh scripts/some.sh
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm ci && npm run engine && npm run build
+        working-directory: web
+      - run: npx playwright-core install --with-deps chromium firefox webkit
+        working-directory: web
+      - run: npm run test:page -- ../data/some chromium firefox webkit
+        working-directory: web
+      - uses: actions/upload-artifact@v7
+        with: { name: page, path: web/dist, retention-days: 7 }
+
+  publish:
+    needs: [index, engine, naive, page]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: page, path: site }
+      - uses: actions/download-artifact@v8
+        with: { name: law, path: site/law }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: pages
+        uses: actions/deploy-pages@v5
