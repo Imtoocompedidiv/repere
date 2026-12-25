@@ -65,7 +65,7 @@ jobs:
       - run: sh scripts/snowball.sh
       - run: cargo test --release --workspace
 
-  # Nine codes, 1500 queries, two implementations.
+  # Nine codes, all their lists and 1500 queries, two implementations.
   naive:
     needs: corpus
     runs-on: ubuntu-latest
@@ -78,6 +78,8 @@ jobs:
       - run: pip install -r proof/requirements.txt
       - run: sh scripts/some.sh
       - run: curl -fsSL --retry 5 -o data/sheets.zip https://lecomarquage.service-public.gouv.fr/vdd/3.5/part/zip/vosdroits-latest.zip
+      - run: data/repere lists data/some data/lists.jsonl
+      - run: python proof/naive.py lists data/some.jsonl data/lists.jsonl
       - run: python proof/questions.py read data/sheets.zip data/questions.jsonl
       - run: python proof/naive.py queries data/some.jsonl data/questions.jsonl data/queries.txt 1500
       - run: data/repere answers data/some data/queries.txt data/answers.jsonl

@@ -2,13 +2,15 @@
 
 It reads the snapshot and not the index, takes its stemmer from the Snowball project, scores
 every article for every query and checks phrases on the texts. The rules both programs follow are
-in docs/spec.md. Two commands:
+in docs/spec.md. Three commands:
 
     python proof/naive.py queries <snapshot.jsonl> <sheets.jsonl> <queries.txt> [count]
     python proof/naive.py check <snapshot.jsonl> <answers.jsonl>
+    python proof/naive.py lists <snapshot.jsonl> <lists.jsonl>
 
 The first one draws queries, from a seed that it prints. The second one answers those that the
-engine has answered and fails if a single article or score differs.
+engine has answered and fails if a single article or score differs. The third one compares, for
+every word, the articles that hold it and the level of each.
 """
 
 import json
@@ -48,7 +50,10 @@ LETTERS = re.compile(rf"[{LETTER}]*", re.I)
 
 
 def lower(text):
-    return text.lower().replace("œ", "oe").replace("æ", "ae")
+    if text.isascii():
+        return text.lower()
+    # Letter by letter: Python would make two of "İ". The micro sign is taken for the Greek letter.
+    return "".join(c.lower()[0] for c in text).replace("\u00b5", "\u03bc").replace("œ", "oe").replace("æ", "ae")
 
 
 def tokens(text):
@@ -346,6 +351,24 @@ def draw(naive_path, sheets, count):
     return [draw.choice(kinds)().replace("\n", " ") for _ in range(count)]
 
 
+def compare(naive, path):
+    """Every list of the index against those computed here."""
+    entries, wrong, left = 0, 0, set(naive.lists)
+    with open(path, encoding="utf8") as lines:
+        for line in lines:
+            key, theirs = json.loads(line)
+            docs, levels = naive.lists.get(key, (np.zeros(0, dtype=np.int64),) * 2)
+            left.discard(key)
+            entries += len(theirs)
+            if not np.array_equal(docs * 32 + levels, theirs):
+                wrong += 1
+                if wrong <= 10:
+                    differ = sorted(set((docs * 32 + levels).tolist()) ^ set(theirs))
+                    print(f"{key!r}: {[(packed // 32, packed % 32) for packed in differ[:10]]}")
+    print(f"{len(naive.lists)} terms, {entries} entries, {wrong} lists that differ, {len(left)} missing")
+    return wrong + len(left)
+
+
 def main():
     command, snapshot, *others = sys.argv[1:]
     if command == "queries":
@@ -356,6 +379,8 @@ def main():
     start = time.time()
     naive = Naive(snapshot)
     print(f"{len(naive.articles)} articles read in {time.time() - start:.0f} s")
+    if command == "lists":
+        sys.exit(compare(naive, others[0]) > 0)
     start, checked, wrong = time.time(), 0, 0
     with open(others[0], encoding="utf8") as answers:
         for line in answers:

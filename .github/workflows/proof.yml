@@ -30,6 +30,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: proof, path: data, retention-days: 7 }
 
+  # Every article and level of every list, against the same computed by the naive program.
+  lists:
+    needs: index
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: proof, path: data }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14", cache: pip }
+      - run: pip install -r proof/requirements.txt && chmod +x data/repere
+      - run: data/repere lists data/index data/lists.jsonl
+      - run: python proof/naive.py lists data/all.jsonl data/lists.jsonl
+
   naive:
     needs: index
     runs-on: ubuntu-latest
@@ -59,7 +73,7 @@ jobs:
       - run: python3 proof/links.py data/all.jsonl
       - uses: actions/setup-python@v7
         with: { python-version: "3.14" }
-      - run: python proof/compression.py data/all.jsonl data/index.txt
+      - run: python proof/sizes.py data/all.jsonl data/index.txt
 
   cost:
     needs: index

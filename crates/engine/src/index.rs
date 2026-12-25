@@ -6,7 +6,7 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::article::{self, Article, SLOT};
+use crate::article::{self, Article, GLIMPSE, SLOT};
 use crate::coder::Decoder;
 use crate::list::{Head, Place, Posting, SHORT, Shape, Trail};
 use crate::model::Model;
@@ -59,9 +59,6 @@ pub struct Found {
     pub uses: u32,
     pub entry: Arc<Entry>,
 }
-
-/// Slots of a long article that are read to show an excerpt of it.
-const GLIMPSE: u32 = 4;
 
 impl Index {
     pub fn open(root: &[u8]) -> Index {
@@ -200,7 +197,8 @@ impl Index {
         let page = self.root.pages[self.root.page_of(doc)];
         let at = page.at * SLOT as u32;
         let bytes = self.store.get(at..at + slots * SLOT as u32)?;
-        Ok(article::read(bytes, page.first, doc - page.first + 1, &self.model).pop().unwrap_or_default())
+        let bits = if slots < page.slots { Decoder::cut(bytes) } else { Decoder::new(bytes) };
+        Ok(article::read(bits, page.first, doc - page.first + 1, &self.model).pop().unwrap_or_default())
     }
 
     pub fn outline(&self, code: usize) -> Read<Vec<Heading>> {

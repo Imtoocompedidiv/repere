@@ -1,6 +1,6 @@
 """What general compressors would make of the same pages.
 
-    python proof/compression.py <snapshot.jsonl> <what `repere index` printed about it>
+    python proof/sizes.py <snapshot.jsonl> <what `repere index` printed about it>
 
 Takes everything that a page of the index holds, written as compactly as text allows, cut into as
 many pages, and compresses each page on its own. The dictionary has the size of the primer that

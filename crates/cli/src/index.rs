@@ -4,29 +4,31 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 
+use rayon::prelude::*;
+use repere::article::{Article, SLOT, read};
 use repere::build::{Files, build};
+use repere::coder::Decoder;
 use repere::index::Index;
-use repere::article::SLOT;
-use repere::root::{Code, Root, SHARD};
+use repere::model::Model;
+use repere::root::{Code, Page, Root, SHARD};
 use repere::score::Settings;
 use repere::store::{Read, requests};
 
 use crate::snapshot::Snapshot;
 use crate::{library, primer};
 
-pub fn make(snapshot: &Snapshot, settings: &Settings) -> Result<Files, Box<dyn Error>> {
-    let articles = library::articles(snapshot)?;
+fn make(snapshot: &Snapshot, articles: &[Article]) -> Files {
     let first = |code: usize| snapshot.articles.partition_point(|a| a.code < code) as u32;
     let codes = snapshot.header.codes.iter().enumerate();
     let root = Root {
         day: snapshot.header.day.clone(),
         stock: snapshot.header.sources.stock.clone(),
         last: snapshot.header.sources.last.clone(),
-        primer: primer::choose(&articles),
+        primer: primer::choose(articles),
         codes: codes.map(|(i, c)| Code { title: c.title.clone(), id: c.id.clone(), first: first(i), ..Code::default() }).collect(),
         ..Root::default()
     };
-    Ok(build(&articles, root, settings))
+    build(articles, root, &Settings::default())
 }
 
 /// An index read from its files, counting what a browser would have to fetch.
@@ -57,6 +59,11 @@ impl Library {
         Ok(Library { index, data, cost: Cost::default() })
     }
 
+    /// Hand over the whole index at once, for those who are to read all of it.
+    pub fn give_all(&mut self) {
+        self.index.give(0, &self.data);
+    }
+
     /// Do what the page does: ask, fetch what is missing, ask again.
     pub fn read<T>(&mut self, ask: impl Fn(&Index) -> Read<T>) -> T {
         self.cost = Cost::default();
@@ -77,8 +84,10 @@ impl Library {
 }
 
 pub fn write(snapshot: &Snapshot, folder: &Path) -> Result<(), Box<dyn Error>> {
-    let files = make(snapshot, &Settings::default())?;
-    let (root, _) = Root::default().code(&mut repere::coder::Decoder::new(&files.root));
+    let articles = library::articles(snapshot)?;
+    let files = make(snapshot, &articles);
+    let (root, model) = Root::default().code(&mut Decoder::new(&files.root));
+    check(&articles, &files, &root, &model)?;
     fs::create_dir_all(folder.join(&root.edition))?;
     fs::write(folder.join("root.bin"), &files.root)?;
     for (i, shard) in files.data.chunks(SHARD).enumerate() {
@@ -89,10 +98,8 @@ pub fn write(snapshot: &Snapshot, folder: &Path) -> Result<(), Box<dyn Error>> {
     let outlines: u32 = root.codes.iter().map(|c| c.outline.size).sum();
     println!("edition {}: {} articles of {} codes on {}", root.edition, root.docs, root.codes.len(), root.day);
     println!("{:>12} root, loaded once", files.root.len());
-    let padding: usize = root.pages.iter().map(|p| {
-        let page = &files.data[p.at as usize * SLOT..][..p.slots as usize * SLOT];
-        page.iter().rev().take_while(|b| **b == 0).count()
-    }).sum();
+    let empty = |page: &Page| slots(&files, page).iter().rev().take_while(|b| **b == 0).count();
+    let padding: usize = root.pages.iter().map(empty).sum();
     println!("{:>12} articles, {} pages, of which {padding} of padding", pages as usize * SLOT, root.pages.len());
     println!("{words:>12} dictionary, {} pages", root.words.len());
     println!("{:>12} lists", root.places - root.lists);
@@ -100,4 +107,17 @@ pub fn write(snapshot: &Snapshot, folder: &Path) -> Result<(), Box<dyn Error>> {
     println!("{outlines:>12} outlines");
     println!("{:>12} in all", files.root.len() + files.data.len());
     Ok(())
+}
+
+/// An index is only written once every article has been read back from it as it was.
+fn check(articles: &[Article], files: &Files, root: &Root, model: &Model) -> Result<(), String> {
+    root.pages.par_iter().try_for_each(|page| {
+        let there = read(Decoder::new(slots(files, page)), page.first, page.count, model);
+        let wrong = there.iter().zip(&articles[page.first as usize..]).position(|(there, here)| there != here);
+        wrong.map_or(Ok(()), |i| Err(format!("article {} is not what was indexed", page.first + i as u32)))
+    })
+}
+
+fn slots<'a>(files: &'a Files, page: &Page) -> &'a [u8] {
+    &files.data[page.at as usize * SLOT..][..page.slots as usize * SLOT]
 }

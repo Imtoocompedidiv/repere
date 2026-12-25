@@ -1,5 +1,6 @@
 //! Answers to a list of queries, to compare with another implementation, and what they cost.
 
+use std::collections::HashSet;
 use std::error::Error;
 use std::fs;
 use std::io::Write;
@@ -35,6 +36,36 @@ pub fn show(folder: &Path, typed: &str) -> Result<(), Box<dyn Error>> {
     }
     let Cost { rounds, requests, bytes } = library.cost;
     println!("\n{bytes} bytes in {requests} requests and {rounds} rounds, {} entries read of {}, {time:?}", answer.results.read, answer.results.held);
+    Ok(())
+}
+
+/// Every list of the index as its reader decodes it, a JSON line for each term: the term, then
+/// 32 times the place of the article, plus its level, for each holder.
+pub fn lists(folder: &Path, to: &Path) -> Result<(), Box<dyn Error>> {
+    let mut library = Library::open(folder)?;
+    library.give_all();
+    let mut out = std::io::BufWriter::new(fs::File::create(to)?);
+    let (mut seen, mut postings) = (HashSet::new(), 0);
+    for page in 0..library.index.root.words.len() {
+        let page = library.read(|index| index.words(page));
+        for (key, entry) in &page.entries {
+            // Words that share a stem may be spelt on several pages, and each has the entry.
+            if entry.holders == 0 || !seen.insert(key.clone()) {
+                continue;
+            }
+            let head = library.read(|index| index.head(entry));
+            let mut list = Vec::with_capacity(entry.holders as usize);
+            // A window that no holder falls in takes no bytes, and has nothing to decode.
+            for window in (0..head.windows.len()).filter(|&w| head.windows[w].best > 0) {
+                let block = library.read(|index| index.block(entry, &head, window));
+                list.extend(block.iter().map(|p| p.doc * 32 + p.level as u32));
+            }
+            postings += list.len();
+            serde_json::to_writer(&mut out, &(key, list))?;
+            out.write_all(b"\n")?;
+        }
+    }
+    println!("{} terms, {postings} entries", seen.len());
     Ok(())
 }
 

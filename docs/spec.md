@@ -6,7 +6,8 @@ article in memory and scores them all. The second half gives the bytes, which on
 
 ## Words
 
-A text is cut into words in lower case. `œ` and `æ` become `oe` and `ae`. Accents are kept.
+A text is cut into words in lower case. `œ` and `æ` become `oe` and `ae`, and the micro sign of `µg`
+the Greek letter it stands for. Accents are kept.
 
 - A run of letters is a word. Everything else separates, so `l'œuvre` gives `l` and `oeuvre`.
 - A run of digits is a word, with what follows it: `1384-1`, `1er`. Groups of three digits after a
@@ -80,8 +81,9 @@ are shown apart, above the others, and their score does not change.
     <edition>/0.bin       the data, cut every 8 MiB
     <edition>/1.bin       ...
 
-`<edition>` is a hash of the data. A new index never overwrites the files of the one before, so
-`root.bin` always leads to files that go with it, whatever caches stand between.
+`<edition>` is a hash of the data. A `root.bin` kept by some cache can therefore never be read with
+the bytes of another index: it leads to its own files or to none, and the page then asks for the
+root again.
 
 The data has five areas, one after the other. Positions are bytes from the start of the data.
 
@@ -110,7 +112,9 @@ The model uses integers only. The page has to decode, in a browser, what another
 
 ### Articles
 
-A page holds as many articles as fit in its slots. Each one has its headings, coded as what changes
+A page holds as many articles as fit in its slots. An article that needs more than four slots has
+a page of its own: its first four are enough to show an excerpt, and no other article stands behind
+it. Each one has its headings, coded as what changes
 from the previous article, then its number, its identifier at Légifrance, its dates, its text, the
 nota, the links and the articles that cite it. A link can only start at a word with a digit, so it
 costs one yes or no for each of those and, when it is yes, the distance to the article it leads to.

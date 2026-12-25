@@ -89,8 +89,10 @@ pub struct Decoder<'a> {
     high: u64,
     value: u64,
     input: std::slice::Iter<'a, u8>,
-    /// Bytes asked for after the end. The last eight are look-ahead.
+    /// Bytes asked for after the end, and how many of them mean nothing yet: a decoder looks
+    /// eight bytes ahead, and the encoder leaves out the zeros at the end.
     missing: u32,
+    spare: u32,
 }
 
 impl Bits for Decoder<'_> {
@@ -111,17 +113,22 @@ impl Bits for Decoder<'_> {
     }
 
     fn spent(&self) -> bool {
-        self.missing > 8
+        self.missing > self.spare
     }
 }
 
 impl<'a> Decoder<'a> {
     pub fn new(input: &'a [u8]) -> Self {
-        let mut decoder = Decoder { low: 0, high: u64::MAX, value: 0, input: input.iter(), missing: 0 };
+        let mut decoder = Decoder { low: 0, high: u64::MAX, value: 0, input: input.iter(), missing: 0, spare: 8 };
         for _ in 0..8 {
             decoder.shift();
         }
         decoder
+    }
+
+    /// The beginning of a longer stream: spent at the first byte it lacks.
+    pub fn cut(input: &'a [u8]) -> Self {
+        Decoder { spare: 0, ..Decoder::new(input) }
     }
 
     fn shift(&mut self) {

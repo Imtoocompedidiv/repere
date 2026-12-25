@@ -64,8 +64,9 @@ pub fn fold_char(c: char) -> char {
     }
 }
 
+/// Keyboards type the micro sign of "µg", texts may have the Greek letter.
 fn lower(c: char) -> char {
-    c.to_lowercase().next().unwrap_or(c)
+    if c == '\u{b5}' { 'μ' } else { c.to_lowercase().next().unwrap_or(c) }
 }
 
 fn letter(c: char) -> bool {
@@ -235,6 +236,7 @@ mod tests {
         assert_eq!(forms("l121-1 r. 12 l 761-1"), "l121-1|r12|l761-1");
         assert_eq!(forms("il a 12 ans, l'article 1240 et 1240-1"), "il|a|12|ans|l|article|1240|et|1240-1");
         assert_eq!(forms("A 12h, L3bis, D21S11"), "a|12h|l|3bis|d|21s|11");
+        assert_eq!(forms("40 \u{b5}g, 40 \u{3bc}g, 1383 \u{130}"), "40|μg|40|μg|1383|i");
     }
 
     #[test]

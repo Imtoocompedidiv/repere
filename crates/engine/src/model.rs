@@ -138,7 +138,10 @@ impl Model {
             }
             read.push(byte);
         }
-        String::from_utf8_lossy(&read).into_owned()
+        // A stream that was cut may stop inside a letter.
+        let whole = std::str::from_utf8(&read).map_or_else(|e| e.valid_up_to(), str::len);
+        read.truncate(whole);
+        String::from_utf8(read).unwrap_or_default()
     }
 
     fn byte(&mut self, bits: &mut impl Bits, byte: u8) -> u8 {

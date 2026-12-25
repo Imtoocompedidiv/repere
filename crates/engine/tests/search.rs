@@ -178,18 +178,23 @@ fn gives_back_the_articles() {
         article.note = ["", "Note : à lire."][random.below(2)].into();
         article.cited_by = (0..i as u32).filter(|_| random.below(200) == 0).collect();
         if random.below(40) == 0 {
-            article.text = article.text.repeat(300);
+            article.text = library(&mut random, 1500).into_iter().map(|a| a.text).collect();
         }
     }
     let codes = vec![Code { title: "Code du travail".into(), ..Code::default() }];
     let files = build(&articles, Root { codes, ..Root::default() }, &Settings::default());
     let mut index = Index::open(&files.root);
+    let mut cut = 0;
     for _ in 0..200 {
         let doc = random.below(articles.len());
         let (glimpse, _) = run(&mut index, &files.data, |index| index.glimpse(doc as u32));
-        assert!(articles[doc].text.starts_with(glimpse.text.trim_end_matches('\u{fffd}').get(..glimpse.text.len().saturating_sub(40)).unwrap_or("")));
+        // Of a very long article, only the beginning.
+        let text = &articles[doc].text;
+        assert!(text.starts_with(&glimpse.text) && glimpse.text.len() >= text.len().min(4000), "{doc}: {:?}", glimpse.text);
+        cut += (glimpse.text.len() < text.len()) as u32;
         assert_eq!((&glimpse.num, &glimpse.path), (&articles[doc].num, &articles[doc].path));
         let (read, _) = run(&mut index, &files.data, |index| index.article(doc as u32));
         assert_eq!(*read, articles[doc]);
     }
+    assert!(cut > 0);
 }

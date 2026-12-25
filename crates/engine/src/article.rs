@@ -162,6 +162,9 @@ pub fn relative(back: &mut Bit, step: &mut Number, bits: &mut impl Bits, value: 
 
 /// Pages are aligned on slots of this many bytes. Showing ten results reads ten pages or so.
 pub const SLOT: usize = 1024;
+/// Slots of a long article that are read to show an excerpt of it. One that needs more has a page
+/// of its own, or showing the next article would mean reading it whole.
+pub const GLIMPSE: u32 = 4;
 
 pub struct Page {
     pub count: u32,
@@ -183,7 +186,7 @@ pub fn write(articles: &[Article], first: u32, model: &Model) -> Vec<Page> {
             habits.code(&mut bits, article, first + i as u32);
             if count == 0 {
                 room = bits.size().next_multiple_of(SLOT);
-            } else if bits.size() > room {
+            } else if bits.size() > room || room > GLIMPSE as usize * SLOT {
                 bits = before;
                 break;
             }
@@ -196,8 +199,7 @@ pub fn write(articles: &[Article], first: u32, model: &Model) -> Vec<Page> {
 }
 
 /// The articles of a page, the first of which is number `first`.
-pub fn read(bytes: &[u8], first: u32, count: u32, model: &Model) -> Vec<Article> {
+pub fn read(mut bits: Decoder, first: u32, count: u32, model: &Model) -> Vec<Article> {
     let mut habits = Habits::new(model);
-    let mut bits = Decoder::new(bytes);
     (0..count).map(|i| habits.code(&mut bits, &Article::default(), first + i)).collect()
 }
