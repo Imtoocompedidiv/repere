@@ -3,20 +3,9 @@
 use std::collections::BTreeMap;
 
 use crate::analysis::Analysis;
-use crate::list::Posting;
+use crate::list::{Place, Posting};
 use crate::score::Settings;
 use crate::text::term;
-
-/// One occurrence of a word in the text of an article.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Place {
-    pub doc: u32,
-    /// Position among the searchable words of the text.
-    pub at: u32,
-    /// Which form of the word it is, the most frequent being 0.
-    pub rank: u32,
-    pub glue: u32,
-}
 
 #[derive(Default)]
 pub struct Inverted {

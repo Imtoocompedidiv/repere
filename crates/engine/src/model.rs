@@ -67,6 +67,9 @@ pub struct Model {
     inputs: [i32; INPUTS],
     mixed: i32,
     hashes: [u32; CONTEXTS],
+    /// Slots of the current half byte in each context, sixteen of them side by side: looking
+    /// them up is most of the work, so it is done twice a byte and not at every bit.
+    rows: [usize; CONTEXTS],
     at: [usize; CONTEXTS],
     history: Vec<u8>,
     /// Where the last six bytes were last seen.
@@ -89,6 +92,7 @@ impl Default for Model {
             inputs: [0; INPUTS],
             mixed: 0,
             hashes: [0; CONTEXTS],
+            rows: [0; CONTEXTS],
             at: [0; CONTEXTS],
             history: Vec::new(),
             seen: vec![0; REPEAT_SLOTS],
@@ -147,9 +151,16 @@ impl Model {
     }
 
     fn guess(&mut self) -> u32 {
+        if self.partial == 1 || self.partial >> 4 == 1 {
+            for i in 0..CONTEXTS {
+                let hash = self.hashes[i].wrapping_add(self.partial as u32).wrapping_mul(0x9e37_79b1);
+                self.rows[i] = i << SLOT_BITS | (hash >> (32 - SLOT_BITS)) as usize & !15;
+            }
+        }
+        // The bits of the current half byte, behind a leading 1.
+        let half = if self.partial < 16 { self.partial } else { leading_one(self.partial) };
         for i in 0..CONTEXTS {
-            let hash = self.hashes[i].wrapping_add(self.partial as u32).wrapping_mul(0x9e37_79b1);
-            self.at[i] = i << SLOT_BITS | (hash >> (32 - SLOT_BITS)) as usize;
+            self.at[i] = self.rows[i] | half;
             self.inputs[i] = self.stretch[(self.slots[self.at[i]] >> 4) as usize] as i32;
         }
         let trust = 64 * self.repeat_len.min(24) as i32;
@@ -237,6 +248,12 @@ impl Model {
             (self.word ^ self.last_word.rotate_left(9)).wrapping_mul(0x27d4_eb2f),
         ];
     }
+}
+
+/// What follows the first half byte, behind a 1 of its own: 1abcdxy gives 1xy.
+fn leading_one(partial: usize) -> usize {
+    let bits = partial.ilog2() - 4;
+    1 << bits | partial & ((1 << bits) - 1)
 }
 
 fn hash(bytes: &[u8]) -> u32 {

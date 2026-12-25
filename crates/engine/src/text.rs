@@ -37,6 +37,15 @@ pub fn is_reference(form: &str) -> bool {
     digits.len() < form.len() && digits.starts_with(|c: char| c.is_ascii_digit())
 }
 
+/// The number of an article as one word: "235terzd" for "235 ter ZD", "l121-1" for "L. 121-1".
+/// Annexes and other articles without a number of their own have none.
+pub fn number_key(num: &str) -> Option<String> {
+    let words = tokens(num);
+    let numbered = |t: &Token| is_reference(&t.form) || t.form.starts_with(|c: char| c.is_ascii_digit());
+    words.first().filter(|t| numbered(t))?;
+    Some(words.iter().map(|t| t.form.as_str()).collect())
+}
+
 pub fn fold(text: &str) -> String {
     text.chars().map(fold_char).collect()
 }

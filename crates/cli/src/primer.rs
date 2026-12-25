@@ -11,7 +11,7 @@ use repere::article::Article;
 
 const SIZE: usize = 64 * 1024;
 
-pub fn choose(articles: &[Article]) -> String {
+pub fn choose(articles: &[Article]) -> Vec<String> {
     // One article in eight tells what is common, one in sixteen may be chosen.
     let mut shared: HashMap<u64, u32> = HashMap::new();
     for article in articles.iter().step_by(8) {
@@ -48,13 +48,13 @@ pub fn choose(articles: &[Article]) -> String {
     }
     // The model remembers best what it read last.
     chosen.reverse();
-    chosen.concat()
+    chosen
 }
 
 /// Headings, number and text in the order of a page.
 fn as_stored(article: &Article) -> String {
     let headings: String = article.path.iter().map(|h| format!("{h}\n")).collect();
-    format!("{headings}{}\n{}\0", article.num, article.text)
+    format!("{headings}{}\n{}", article.num, article.text)
 }
 
 fn strings(text: &str) -> HashSet<u64> {

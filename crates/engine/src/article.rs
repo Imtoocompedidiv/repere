@@ -35,7 +35,7 @@ pub struct Link {
 /// What one page has taught about its own articles.
 struct Habits {
     model: Model,
-    path_kept: Number,
+    path_left: Number,
     path_new: Number,
     id_back: Bit,
     id_step: Number,
@@ -56,7 +56,7 @@ impl Habits {
     fn new(model: &Model) -> Self {
         Habits {
             model: model.clone(),
-            path_kept: Number::default(),
+            path_left: Number::default(),
             path_new: Number::default(),
             id_back: Bit::default(),
             id_step: Number::default(),
@@ -80,10 +80,13 @@ impl Habits {
         let mut read = Article::default();
 
         let shared = article.path.iter().zip(&previous.path).take_while(|(a, b)| a == b).count();
-        let shared = self.path_kept.code(bits, (previous.path.len() - shared.min(previous.path.len())) as u32) as usize;
-        read.path = previous.path[..previous.path.len().saturating_sub(shared)].to_vec();
+        let left = self.path_left.code(bits, (previous.path.len() - shared) as u32) as usize;
+        read.path = previous.path[..previous.path.len().saturating_sub(left)].to_vec();
         let new = article.path.len().saturating_sub(read.path.len());
         for _ in 0..self.path_new.code(bits, new as u32) {
+            if bits.spent() {
+                return read;
+            }
             let heading = article.path.get(read.path.len()).map_or("", |h| h);
             read.path.push(self.model.line(bits, heading));
         }
@@ -106,6 +109,9 @@ impl Habits {
 
         let mut from = at;
         for i in 0..self.citing.code(bits, article.cited_by.len() as u32) as usize {
+            if bits.spent() {
+                break;
+            }
             let doc = article.cited_by.get(i).copied().unwrap_or(0);
             from = if i == 0 {
                 relative(&mut self.citing_back, &mut self.citing_step, bits, doc, from)
@@ -143,13 +149,16 @@ impl Habits {
 }
 
 /// A number close to another, before or after.
-fn relative(back: &mut Bit, step: &mut Number, bits: &mut impl Bits, value: u32, near: u32) -> u32 {
+pub fn relative(back: &mut Bit, step: &mut Number, bits: &mut impl Bits, value: u32, near: u32) -> u32 {
     if back.code(bits, value < near) {
         near.wrapping_sub(step.code(bits, near.wrapping_sub(value)))
     } else {
         near.wrapping_add(step.code(bits, value.wrapping_sub(near)))
     }
 }
+
+/// Pages are aligned on slots of this many bytes. Showing ten results reads ten pages or so.
+pub const SLOT: usize = 1024;
 
 pub struct Page {
     pub count: u32,
@@ -158,7 +167,7 @@ pub struct Page {
 
 /// Fill pages with `articles`, the first of which is number `first`. A page takes one slot of the
 /// file, or as many as its first article needs.
-pub fn write(articles: &[Article], first: u32, slot: usize, model: &Model) -> Vec<Page> {
+pub fn write(articles: &[Article], first: u32, model: &Model) -> Vec<Page> {
     let mut pages = Vec::new();
     let mut start = 0;
     while start < articles.len() {
@@ -170,7 +179,7 @@ pub fn write(articles: &[Article], first: u32, slot: usize, model: &Model) -> Ve
             let before = bits.clone();
             habits.code(&mut bits, article, first + i as u32);
             if count == 0 {
-                room = bits.size().next_multiple_of(slot);
+                room = bits.size().next_multiple_of(SLOT);
             } else if bits.size() > room {
                 bits = before;
                 break;

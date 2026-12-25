@@ -1,14 +1,23 @@
 pub mod analysis;
 pub mod article;
+pub mod build;
 pub mod coder;
 pub mod day;
 pub mod fuzzy;
+pub mod index;
 pub mod invert;
 pub mod list;
+pub mod meaning;
 pub mod model;
+pub mod outline;
 mod parallel;
 #[cfg(test)]
 mod random;
+pub mod query;
+pub mod root;
 pub mod score;
+pub mod search;
 pub mod stem;
+pub mod store;
 pub mod text;
+pub mod words;
