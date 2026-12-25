@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Recherche plein texte dans tous les codes français en vigueur, sans serveur : la page lit quelques kilo-octets d’un index statique à chaque question." />
+    <meta name="theme-color" content="#1c2842" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <title>Repère</title>
+  </head>
+  <body>
+    <header>
+      <h1><a href="./">Repère</a></h1>
+      <form id="search" role="search">
+        <input id="typed" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+        <select id="code"></select>
+      </form>
+      <button id="note-button" type="button" aria-controls="note"></button>
+      <button id="language" type="button"></button>
+    </header>
+    <div id="strip">
+      <canvas id="band" role="img"></canvas>
+      <div id="names" aria-hidden="true"></div>
+      <p id="pointed" aria-hidden="true"></p>
+    </div>
+    <main>
+      <section id="results" tabindex="-1"></section>
+      <article id="reading" tabindex="-1"></article>
+      <aside id="note" tabindex="-1" hidden></aside>
+    </main>
+    <footer id="foot"></footer>
+    <noscript>Cette page a besoin de JavaScript : le moteur de recherche tourne dans votre navigateur.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

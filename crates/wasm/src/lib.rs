@@ -13,6 +13,7 @@ use repere::answer::{Shown, answer, terms};
 use repere::article::Article;
 use repere::index::Index;
 use repere::passage::{Block, Run, blocks, excerpt};
+use repere::query::Query;
 use repere::reference::numbered;
 use repere::root::SHARD;
 use repere::store::{Read, all, requests};
@@ -165,15 +166,17 @@ fn search(index: &Index, typed: &str, count: u32, code: Option<u32>) -> Read<Jso
             o.set("typed", &meaning.typed).set("choices", Json::list(choices));
         })
     });
-    // One letter for each window of articles: ten shades of what it may hold, in capitals when
-    // it was read.
+    // One letter for each window of articles: how much an article in it could score, from `a` for
+    // nothing to `z` for the most, in capitals when it was read.
     let most = answer.results.windows.iter().map(|w| w.0).max().unwrap_or(0).max(1);
     let shade = |&(best, read): &(u32, bool)| {
-        let shade = b'a' + (best * 9).div_ceil(most) as u8;
+        let shade = b'a' + (best * 25).div_ceil(most) as u8;
         (if read { shade.to_ascii_uppercase() } else { shade }) as char
     };
     let windows: String = answer.results.windows.iter().map(shade).collect();
+    let query = Query::parse(typed);
     Ok(Json::object(|o| {
+        o.set("empty", query.words.is_empty() && query.phrases.is_empty());
         o.set("named", answer.named as u32).set("first", Json::list(answer.first.iter().map(hit)));
         o.set("hits", Json::list(answer.shown.iter().map(hit))).set("words", Json::list(words));
         o.set("read", answer.results.read).set("held", answer.results.held).set("windows", windows.as_str());

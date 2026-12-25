@@ -60,6 +60,10 @@ pub struct Found {
 /// Slots of a long article that are read to show an excerpt of it.
 const GLIMPSE: u32 = 4;
 
+/// Lists up to this many bytes are fetched whole, not their head first: one round trip less for
+/// the median query, at the same median of bytes.
+const WHOLE: u32 = 16 << 10;
+
 impl Index {
     pub fn open(root: &[u8]) -> Index {
         let (root, model) = Root::default().code(&mut Decoder::new(root));
@@ -139,7 +143,8 @@ impl Index {
 
     fn read_head(&self, at: u32, span: Span) -> Read<Rc<Head>> {
         self.heads.get(at, || {
-            let bytes = self.store.get(at..at + span.head)?;
+            let bytes = self.store.get(at..at + span.head);
+            let bytes = bytes.map_err(|_| vec![at..at + if span.size <= WHOLE { span.size } else { span.head }])?;
             Ok(Head::default().code(&mut Decoder::new(bytes), self.root.docs))
         })
     }

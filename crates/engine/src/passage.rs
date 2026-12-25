@@ -15,7 +15,7 @@ pub struct Run {
 }
 
 /// Bytes of an excerpt, give or take a word.
-const LENGTH: usize = 260;
+const LENGTH: usize = 200;
 
 /// Where the words filed under `terms` are, each with its place in `terms`.
 fn marks(text: &str, terms: &[Vec<String>]) -> Vec<(Range<usize>, usize)> {

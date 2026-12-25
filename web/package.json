@@ -1,0 +1,32 @@
+{
+  "name": "repere",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Full-text search over all French codes in force, read a few kilobytes at a time from static files",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "engine": "node build-engine.mjs",
+    "build": "tsc && vite build",
+    "serve": "node tests/serve.mjs",
+    "test:page": "node tests/page.mjs",
+    "measure": "node tests/measure.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inria-sans": "^5.3.0",
+    "@fontsource/inria-serif": "^5.3.0",
+    "@types/node": "^26.6.12",
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "author": "Imtoocompedidiv",
+  "contributors": [
+    "Claude (Anthropic)"
+  ],
+  "homepage": "https://imtoocompedidiv.github.io/repere/"
+}
