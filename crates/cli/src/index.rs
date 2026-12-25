@@ -6,6 +6,7 @@ use std::path::Path;
 
 use repere::build::{Files, build};
 use repere::index::Index;
+use repere::article::SLOT;
 use repere::root::{Code, Root, SHARD};
 use repere::score::Settings;
 use repere::store::{Read, requests};
@@ -88,7 +89,11 @@ pub fn write(snapshot: &Snapshot, folder: &Path) -> Result<(), Box<dyn Error>> {
     let outlines: u32 = root.codes.iter().map(|c| c.outline.size).sum();
     println!("edition {}: {} articles of {} codes on {}", root.edition, root.docs, root.codes.len(), root.day);
     println!("{:>12} root, loaded once", files.root.len());
-    println!("{:>12} articles, {} pages", pages as usize * repere::article::SLOT, root.pages.len());
+    let padding: usize = root.pages.iter().map(|p| {
+        let page = &files.data[p.at as usize * SLOT..][..p.slots as usize * SLOT];
+        page.iter().rev().take_while(|b| **b == 0).count()
+    }).sum();
+    println!("{:>12} articles, {} pages, of which {padding} of padding", pages as usize * SLOT, root.pages.len());
     println!("{words:>12} dictionary, {} pages", root.words.len());
     println!("{:>12} lists", root.places - root.lists);
     println!("{:>12} occurrences", root.codes.first().map_or(files.data.len() as u32, |c| c.outline.at) - root.places);

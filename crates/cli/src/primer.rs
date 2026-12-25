@@ -1,9 +1,9 @@
 //! The sample of the corpus that the text model reads before anything else.
 //!
-//! Sixty-four kilobytes that every visitor downloads, compressed, so that each page of articles
-//! is a third shorter. They are chosen one article at a time: the next one is that whose strings
-//! of eight bytes, weighted by how many articles share them, are the most numerous for its
-//! length, leaving out those already in the sample.
+//! Every visitor downloads these sixty-four kilobytes, compressed. On nine codes, pages of
+//! articles take half the room they would without them. They are chosen one article at a time: the
+//! next one is that whose strings of eight bytes, weighted by how many articles share them, are the
+//! most numerous for its length, leaving out those already in the sample.
 
 use std::collections::{HashMap, HashSet};
 

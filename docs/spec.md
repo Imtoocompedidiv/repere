@@ -14,7 +14,8 @@ A text is cut into words in lower case. `œ` and `æ` become `oe` and `ae`. Acce
 - The number of an article is one word however it is typed: `L. 121-1`, `L121-1` and `l 121-1` give
   `l121-1`, `R.* 123-4` gives `r123-4`, `L.O. 6111-1` gives `lo6111-1`. A lone letter before a number
   is only read this way if it is a capital, has a point, touches the number, or if the number has a
-  hyphen: `il a 12 ans` holds no article.
+  hyphen: `il a 12 ans` holds no article. A letter that touches the end of the number rules it out:
+  `D21S11`, a marker of DNA, gives `d`, `21s` and `11`.
 
 Single letters and 66 French words such as `de`, `les`, `pour` or `est` are function words. They
 are not searchable alone.

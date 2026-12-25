@@ -4,13 +4,15 @@ import { h } from "./dom.ts";
 import type { About, Answer, Cost, Heading, Hit, Run } from "./protocol.ts";
 import { size, time, words } from "./words.ts";
 
+/** Cells of tables may have several lines. */
+const plain = (text: string): (Node | string)[] => text.split("\u2028").flatMap((line, i) => (i ? [h("br"), line] : [line]));
+
 export function runs(text: Run[], link?: (to: number, text: string) => Node): (Node | string)[] {
-  return text.map((run) => {
-    if (typeof run === "string") return run;
+  return text.flatMap((run) => {
+    if (typeof run === "string") return plain(run);
     const [words, marked, to] = run;
-    const shown = marked ? h("mark", {}, words) : words;
-    if (to === undefined || !link) return shown;
-    return marked ? h("mark", {}, link(to, words)) : link(to, words);
+    const shown = to === undefined || !link ? plain(words) : [link(to, words)];
+    return marked ? h("mark", {}, ...shown) : shown;
   });
 }
 

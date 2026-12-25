@@ -117,7 +117,7 @@ function selected(within: HTMLElement): string {
 
 function whole(text: HTMLElement): string {
   const blocks = [...text.querySelectorAll("p, tr")];
-  return tidy(blocks.map((b) => (b.tagName === "P" ? b.textContent : [...b.children].map((c) => c.textContent).join(" | "))).join("\n"));
+  return tidy(blocks.map((b) => (b.tagName === "P" ? b.textContent : [...b.children].map((c) => (c as HTMLElement).innerText.replace(/\n/g, " ")).join(" | "))).join("\n"));
 }
 
 const tidy = (text: string) => text.replace(/[^\S\n]+/g, " ").replace(/ ?\n\s*/g, "\n").trim();

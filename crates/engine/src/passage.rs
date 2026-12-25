@@ -49,7 +49,7 @@ pub fn excerpt(text: &str, terms: &[Vec<String>]) -> Vec<Run> {
     let end = if text.len() - start <= LENGTH + 20 { text.len() } else { word_end(text, (start + LENGTH).max(core.end)) };
     let mut runs = runs(text, start..end, &marks, &[]);
     for run in &mut runs {
-        run.text = run.text.replace(['\n', '\t'], " ");
+        run.text = run.text.replace(['\n', '\t', '\u{2028}'], " ");
     }
     if start > 0 {
         runs.insert(0, Run { text: "… ".into(), ..Run::default() });

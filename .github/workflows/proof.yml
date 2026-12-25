@@ -24,7 +24,7 @@ jobs:
       - run: gh run download "$(gh run list --workflow site.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --name corpus --dir data
         env: { GH_TOKEN: "${{ github.token }}" }
       - run: data/repere snapshot data/corpus.jsonl.gz data/all.jsonl
-      - run: data/repere index data/all.jsonl data/index
+      - run: data/repere index data/all.jsonl data/index | tee data/index.txt
       - run: curl -fsSL --retry 5 -o data/sheets.zip https://lecomarquage.service-public.gouv.fr/vdd/3.5/part/zip/vosdroits-latest.zip
       - run: python3 proof/questions.py read data/sheets.zip data/questions.jsonl && rm data/sheets.zip data/corpus.jsonl.gz
       - uses: actions/upload-artifact@v7
@@ -57,6 +57,9 @@ jobs:
       - run: chmod +x data/repere && data/repere relevance data/all.jsonl data/index data/questions.jsonl
       - run: data/repere parts data/all.jsonl data/questions.jsonl
       - run: python3 proof/links.py data/all.jsonl
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      - run: python proof/compression.py data/all.jsonl data/index.txt
 
   cost:
     needs: index

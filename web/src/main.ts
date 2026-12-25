@@ -1,33 +1,20 @@
 // Ties the page together: the address holds the state, and everything shown follows from it.
 
 import "./style.css";
+import { type State, address, parse } from "./address.ts";
 import { $, h } from "./dom.ts";
-import { type Document, forget, keep, kept, readFile } from "./documents.ts";
-import { Failure, article, bring, find, labels, outline, onEdition, ready, search } from "./engine.ts";
+import { Failure, article, find, labels, outline, onEdition, ready, search } from "./engine.ts";
 import { Note } from "./note.ts";
+import { Own } from "./own.ts";
 import type { About, Answer, Article, Cost, Heading, Shelf } from "./protocol.ts";
 import { contents, reading, shelf as shelfOfCodes } from "./reading.ts";
 import { hints, results } from "./results.ts";
 import { Strip } from "./strip.ts";
-import { day, language, size, switchLanguage, time, words } from "./words.ts";
+import { day, language, size, switchLanguage, words } from "./words.ts";
 
 const FIRST = 10;
 
-/** What the address says after its #. */
-interface State {
-  typed: string;
-  /** Position of the code searched. */
-  code: number | null;
-  mine: boolean;
-  /** Code and number of the article open. The number of a passage in the visitor's documents. */
-  at: { code: number; num: string } | null;
-  /** Code whose contents are shown. */
-  contents: number | null;
-}
-
 let about: About;
-let mine: About | null = null;
-let documents: Document[] = [];
 let strip: Strip;
 let note: Note;
 let state: State;
@@ -44,41 +31,19 @@ const code = $<HTMLSelectElement>("code");
 const found = $("results");
 const read = $("reading");
 
-const current = (): About => (state.mine && mine ? mine : about);
-const shelf = (): Shelf => (state.mine && mine ? "mine" : "law");
+const own = new Own(async (removed) => {
+  if (removed && state.at) go({ at: null });
+  if (removed) follows();
+  await look();
+});
 
-function parse(hash: string): State {
-  const given = new URLSearchParams(hash.replace(/^#/, ""));
-  const named = (name: string) => {
-    const at = about.codes.findIndex((c) => c.id === given.get(name));
-    return at < 0 ? null : at;
-  };
-  const isMine = given.has("d");
-  const [where, num] = (given.get("a") ?? "").split("/");
-  const at = isMine ? (num ? Number(where) : -1) : about.codes.findIndex((c) => c.id === where);
-  return {
-    typed: given.get("q") ?? "",
-    code: named("c"),
-    mine: isMine,
-    at: num && at >= 0 ? { code: at, num } : null,
-    contents: named("s"),
-  };
-}
-
-function address(state: State): string {
-  const parts = new URLSearchParams();
-  if (state.typed) parts.set("q", state.typed);
-  if (state.mine) parts.set("d", "");
-  else if (state.code !== null) parts.set("c", about.codes[state.code]!.id);
-  if (state.at) parts.set("a", `${state.mine ? state.at.code : about.codes[state.at.code]!.id}/${state.at.num}`);
-  if (state.contents !== null) parts.set("s", about.codes[state.contents]!.id);
-  return `#${parts}`;
-}
+const current = (): About => (state.mine && own.about ? own.about : about);
+const shelf = (): Shelf => (state.mine && own.about ? "mine" : "law");
 
 /** A new entry in the history, or a correction of this one while someone types. */
 function go(change: Partial<State>, replace = false): void {
   state = { ...state, ...change };
-  history[replace ? "replaceState" : "pushState"](null, "", address(state));
+  history[replace ? "replaceState" : "pushState"](null, "", address(state, about));
 }
 
 function spend(cost: Cost): void {
@@ -94,7 +59,7 @@ const actions = {
   get about() {
     return current();
   },
-  href: (heading: Heading) => address({ ...state, at: { code: heading.code, num: heading.num }, contents: null }),
+  href: (heading: Heading) => address({ ...state, at: { code: heading.code, num: heading.num }, contents: null }, about),
   open: (heading: Heading) => {
     go({ at: { code: heading.code, num: heading.num }, contents: null });
     void show(heading.doc, true);
@@ -127,10 +92,10 @@ function list(): void {
 async function look(more = false): Promise<void> {
   if (!more) count = FIRST;
   const text = state.typed;
-  if (!text.trim()) {
+  if (!text.trim() || (state.mine && !own.about)) {
     shown = null;
     strip.show(current(), "");
-    found.replaceChildren(...(state.mine ? shelfOfMine() : hints(actions)));
+    found.replaceChildren(...(state.mine ? own.shelf() : hints(actions)));
     return;
   }
   found.setAttribute("aria-busy", "true");
@@ -150,7 +115,7 @@ async function look(more = false): Promise<void> {
       if (more) found.querySelectorAll<HTMLElement>("li a")[at]?.focus({ preventScroll: true });
     }
     strip.show(current(), answer.windows);
-    if (state.mine) found.prepend(...shelfOfMine());
+    if (state.mine) found.prepend(...own.shelf());
   } catch (error) {
     shown = null;
     found.replaceChildren(...sorry(error, () => void look(more)));
@@ -169,7 +134,7 @@ async function show(doc: number | null, move: boolean): Promise<void> {
   const late = setTimeout(() => read.replaceChildren(h("p", { className: "hint" }, words.loading)), 400);
   try {
     if (doc === null) {
-      doc = state.mine ? (mine?.codes[at.code]?.first ?? 0) + Number(at.num) - 1 : ((await find(at.code, at.num))?.doc ?? null);
+      doc = state.mine ? (own.about?.codes[at.code]?.first ?? 0) + Number(at.num) - 1 : ((await find(at.code, at.num))?.doc ?? null);
     }
     if (doc === null) {
       read.replaceChildren(h("p", { className: "nothing" }, words.gone));
@@ -249,7 +214,7 @@ function follows(): void {
   opened = null;
   document.title = words.title;
   strip.mark(state.mine ? null : state.code, null);
-  const href = (of: number) => address({ ...state, contents: of });
+  const href = (of: number) => address({ ...state, contents: of }, about);
   read.replaceChildren(...(state.mine ? [h("h2", {}, words.myDocuments), h("p", { className: "how" }, words.documentsHow)] : shelfOfCodes(about, size(about.areas[3]), href)));
   pane("results");
 }
@@ -283,59 +248,6 @@ function settle(): void {
 function choices(): void {
   const options = about.codes.map((c, i) => h("option", { value: `${i}`, lang: "fr" }, c.title));
   code.replaceChildren(h("option", { value: "" }, words.allCodes), h("option", { value: "mine" }, words.myDocuments), h("hr"), ...options);
-}
-
-let indexing = "";
-
-function shelfOfMine(): Node[] {
-  const input = h("input", { type: "file", multiple: true, accept: ".txt,.md,.markdown,text/plain,text/markdown", id: "files" });
-  input.addEventListener("change", () => void add([...input.files!]));
-  const items = documents.map(({ title }) =>
-    h("li", {}, title, " ", h("button", { type: "button", className: "link", onclick: () => void remove(title), aria: { label: words.removeDocument(title) } }, words.remove)),
-  );
-  return [
-    h(
-      "div",
-      { className: "mine" },
-      h("label", { className: "button" }, words.addDocuments, input),
-      h("p", { className: "hint" }, words.documentsHere),
-      items.length > 0 && h("ul", {}, ...items),
-      h("p", { className: "hint", aria: { role: "status" } }, indexing),
-    ),
-  ];
-}
-
-async function reindex(): Promise<void> {
-  const start = performance.now();
-  mine = documents.length ? await bring(documents) : null;
-  indexing = mine ? words.indexed(documents.length, mine.docs, time(performance.now() - start)) : "";
-}
-
-async function add(files: File[]): Promise<void> {
-  indexing = words.indexing;
-  await look();
-  const refused: string[] = [];
-  for (const file of files) {
-    const read = await readFile(file);
-    if (!read) {
-      refused.push(words.notText(file.name));
-      continue;
-    }
-    documents = [...documents.filter((d) => d.title !== read.title), read];
-    await keep(read);
-  }
-  await reindex();
-  indexing = [...refused, indexing].join(" ");
-  await look();
-}
-
-async function remove(title: string): Promise<void> {
-  documents = documents.filter((d) => d.title !== title);
-  await forget(title);
-  await reindex();
-  if (state.at) go({ at: null });
-  follows();
-  await look();
 }
 
 /** Arrows go through the results from the search field, Enter opens. */
@@ -418,16 +330,15 @@ async function start(): Promise<void> {
   );
   choices();
 
-  state = parse(location.hash);
-  documents = await kept();
-  if (documents.length) await reindex();
+  state = parse(location.hash, about);
+  await own.load();
   settle();
   follows();
   void look();
   onEdition((next) => {
     about = next;
     choices();
-    state = parse(location.hash);
+    state = parse(location.hash, about);
     settle();
     follows();
     void look();
@@ -472,7 +383,7 @@ async function start(): Promise<void> {
   addEventListener("keydown", keys);
   addEventListener("popstate", () => {
     const before = state;
-    state = parse(location.hash);
+    state = parse(location.hash, about);
     settle();
     if (before.typed !== state.typed || before.code !== state.code || before.mine !== state.mine) void look();
     follows();

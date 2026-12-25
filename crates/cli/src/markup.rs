@@ -1,14 +1,12 @@
 //! From the HTML of LEGI to the plain text that is indexed, stored and shown.
 //!
 //! One paragraph a line. A line that starts with a tab is a row of a table, with a tab before
-//! each cell. Pictures, which are mostly formulas, leave a mark: the page then points to
-//! Légifrance rather than show a sentence with a hole in it.
+//! each cell and U+2028 between the lines of a cell. The dump has no pictures: where one belongs,
+//! mostly a formula, its text says so.
 
 use std::error::Error;
 
 use roxmltree::{Document, Node};
-
-pub const PICTURE: char = '\u{fffc}';
 
 pub fn plain(html: &str) -> Result<String, Box<dyn Error>> {
     let wrapped = format!("<x>{html}</x>");
@@ -38,7 +36,6 @@ impl Writer {
         match node.tag_name().name().to_ascii_lowercase().as_str() {
             "" => {}
             "table" => self.table(node),
-            "img" => self.words(&PICTURE.to_string()),
             "sup" => self.raised(node, "0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ"),
             "sub" => self.raised(node, "0123456789+-", "₀₁₂₃₄₅₆₇₈₉₊₋"),
             "br" => self.end_line(),
@@ -113,7 +110,8 @@ fn rows(table: Node) -> Vec<Vec<String>> {
             let span = |name| cell.attribute(name).and_then(|v| v.trim().parse().ok()).unwrap_or(1).clamp(1, 60);
             let mut inner = Writer::default();
             inner.children(cell);
-            let mut text = inner.text.split_whitespace().collect::<Vec<_>>().join(" ");
+            let lines = inner.text.lines().map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "));
+            let mut text = lines.filter(|line| !line.is_empty()).collect::<Vec<_>>().join("\u{2028}");
             for _ in 0..span("colspan") {
                 covered.resize(covered.len().max(row.len() + 1), 0);
                 covered[row.len()] = span("rowspan") - 1;
@@ -134,7 +132,7 @@ mod tests {
     fn keeps_paragraphs() {
         let html = "<br/>   Les époux s'obligent\u{a0}: <br/>\n<p>1<sup>er</sup> du m<sup>2</sup>, a<b>rt</b>. 2</p><br/>";
         assert_eq!(plain(html).unwrap(), "Les époux s'obligent :\n1er du m², art. 2");
-        assert_eq!(plain("A &amp; B<img src=\"x\"/>").unwrap(), "A & B\u{fffc}");
+        assert_eq!(plain("A &amp; B").unwrap(), "A & B");
         assert_eq!(plain("").unwrap(), "");
     }
 
@@ -142,7 +140,7 @@ mod tests {
     fn lines_up_tables() {
         let html = "<p>Avant</p><table><tr><td rowspan=\"2\">a</td><td colspan=\"2\">b<br/>c</td></tr>\
             <tr><td>d</td><td>e</td></tr><tr><td/><td/><td/></tr></table>Après";
-        assert_eq!(plain(html).unwrap(), "Avant\n\ta\tb c\t\n\t\td\te\nAprès");
+        assert_eq!(plain(html).unwrap(), "Avant\n\ta\tb\u{2028}c\t\n\t\td\te\nAprès");
         assert_eq!(plain("<table><tr><td>seule</td></tr></table>").unwrap(), "seule");
     }
 }
