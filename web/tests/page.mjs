@@ -144,7 +144,8 @@ const checks = {
     const down = page.waitForEvent("download");
     await page.getByRole("button", { name: "Télécharger" }).click();
     const file = await down;
-    assert.equal(file.suggestedFilename(), "Dossier b1b.md");
+    // WebKit writes an underscore for the space.
+    assert.match(file.suggestedFilename(), /^Dossier[ _]b1b\.md$/);
     const text = readFileSync(await file.path(), "utf8");
     const pattern = /^# Dossier <b>1<\/b>\n\n## Article 1240, Code civil\n\n> Tout fait quelconque\n\nArticle 1240, Code civil, version en vigueur depuis le 1er octobre 2016\.\nhttps:\/\/www\.legifrance\.gouv\.fr\/codes\/article_lc\/LEGIARTI\d{12}\n\nÀ vérifier\.\n\n## Article 1240/;
     assert.match(text, pattern);

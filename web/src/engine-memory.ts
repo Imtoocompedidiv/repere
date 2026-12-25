@@ -3,7 +3,7 @@
 interface Exports {
   memory: WebAssembly.Memory;
   room(size: number): number;
-  open(at: number, size: number): void;
+  open_index(at: number, size: number): void;
   give(from: number, at: number, size: number): void;
   bring?(at: number, size: number): void;
   ask(at: number, size: number): number;
@@ -29,7 +29,7 @@ export class Engine {
   }
 
   open(root: Uint8Array): void {
-    this.#exports.open(...this.#write(root));
+    this.#exports.open_index(...this.#write(root));
   }
 
   give(from: number, bytes: Uint8Array): void {

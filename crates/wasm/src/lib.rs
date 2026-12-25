@@ -38,7 +38,7 @@ unsafe fn take(at: *mut u8, size: usize) -> Vec<u8> {
 /// # Safety
 /// See `take`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn open(at: *mut u8, size: usize) {
+pub unsafe extern "C" fn open_index(at: *mut u8, size: usize) {
     let root = unsafe { take(at, size) };
     INDEX.set(Some(Index::open(&root)));
 }
@@ -174,9 +174,8 @@ fn search(index: &Index, typed: &str, count: u32, code: Option<u32>) -> Read<Jso
         (if read { shade.to_ascii_uppercase() } else { shade }) as char
     };
     let windows: String = answer.results.windows.iter().map(shade).collect();
-    let query = Query::parse(typed);
     Ok(Json::object(|o| {
-        o.set("empty", query.words.is_empty() && query.phrases.is_empty());
+        o.set("empty", Query::parse(typed).is_empty());
         o.set("named", answer.named as u32).set("first", Json::list(answer.first.iter().map(hit)));
         o.set("hits", Json::list(answer.shown.iter().map(hit))).set("words", Json::list(words));
         o.set("read", answer.results.read).set("held", answer.results.held).set("windows", windows.as_str());
