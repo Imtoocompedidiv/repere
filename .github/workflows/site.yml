@@ -1,0 +1,30 @@
+name: site
+on:
+  push: { branches: [main, refonte] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "site-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: cargo-${{ hashFiles('Cargo.lock') }}
+      - run: cargo build --release -p repere-cli
+      - uses: actions/cache/restore@v6
+        with:
+          path: data/corpus.jsonl.gz
+          key: corpus-${{ github.run_id }}
+          restore-keys: corpus-
+      - run: mkdir -p data && time target/release/repere corpus data/corpus.jsonl.gz && ls -l data
+      - uses: actions/cache/save@v6
+        with:
+          path: data/corpus.jsonl.gz
+          key: corpus-${{ github.run_id }}
+      - uses: actions/upload-artifact@v7
+        with: { name: corpus, path: data/corpus.jsonl.gz, retention-days: 7 }

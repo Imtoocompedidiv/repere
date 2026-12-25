@@ -1,9 +1,6 @@
+target/
 node_modules/
 dist/
-*.tsbuildinfo
-.env
-.env.*
-!.env.example
-*.db
-*.db-*
-coverage/
+data/
+.cache/
+*.log

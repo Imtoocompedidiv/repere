@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Imtoocompedidiv/repere"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+
+# The page downloads this one, so it is built for size.
+[profile.page]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
